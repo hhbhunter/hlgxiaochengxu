@@ -1,0 +1,18 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/create/create",
+    "pages/game/game",
+    "pages/ending/ending"
+  ],
+  "window": {
+    "navigationBarTitleText": "回龙观打工人",
+    "navigationBarBackgroundColor": "#161d2e",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fa",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

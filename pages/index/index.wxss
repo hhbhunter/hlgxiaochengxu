@@ -1,0 +1,17 @@
+.start { min-height: 100vh; background: #121826; display: flex; flex-direction: column; }
+.start-sky { padding: 110rpx 48rpx 70rpx; position: relative; overflow: hidden; }
+.start-kicker { display: block; color: #7f8db0; font-size: 24rpx; letter-spacing: 6rpx; margin-bottom: 24rpx; }
+.start-title { display: block; color: #f4f7ff; font-size: 62rpx; font-weight: 800; letter-spacing: 4rpx; }
+.start-sub { display: block; color: #aeb9d2; font-size: 27rpx; line-height: 1.8; margin-top: 26rpx; white-space: pre-line; }
+.start-metro { position: absolute; right: -60rpx; top: 40rpx; width: 260rpx; height: 260rpx; border-radius: 50%; border: 2rpx solid rgba(120,150,220,.16); }
+.start-body { flex: 1; background: #f2f4f8; border-radius: 36rpx 36rpx 0 0; padding: 48rpx 44rpx 60rpx; }
+.start-card { background: #fff; border-radius: 18rpx; padding: 32rpx; margin-bottom: 44rpx; box-shadow: 0 4rpx 18rpx rgba(20,30,60,.06); }
+.start-card-title { display: block; font-size: 32rpx; font-weight: 700; color: #1f2329; }
+.start-card-desc { display: block; font-size: 26rpx; color: #6b7280; line-height: 1.9; margin-top: 16rpx; white-space: pre-line; }
+.start-btn { width: 100%; margin-bottom: 22rpx; }
+/* 结局已定：给「看结局」而不是「继续」，暖色区分于普通按钮 */
+.start-btn-nec { background: #fff4e6; color: #b26a13; font-weight: 700; border: 1rpx solid #f0d4ac; }
+.start-clear { background: transparent; color: #98a0b0; font-size: 25rpx; margin-top: 12rpx; }
+.start-clear::after { border: none; }
+.start-foot { margin-top: 60rpx; display: flex; flex-direction: column; align-items: center; }
+.start-foot-line { color: #a8b0c0; font-size: 23rpx; line-height: 1.9; }

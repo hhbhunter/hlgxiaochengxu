@@ -1,0 +1,58 @@
+<view class="create">
+  <view class="create-head">
+    <text class="create-step">01 / 出发之前</text>
+    <text class="create-title">你是谁，从哪来</text>
+    <text class="create-tip">出身决定开局的钱和每月的牵挂。属性总和固定 50。</text>
+  </view>
+
+  <!-- 姓名与性别 -->
+  <view class="card">
+    <text class="lbl">姓名</text>
+    <input class="name-input" value="{{draft.name}}" maxlength="8" bindinput="onName" placeholder="给自己起个名字" />
+    <view class="gender-row">
+      <view class="gender {{draft.genderM ? 'on' : ''}}" data-g="M" bindtap="onGender">男</view>
+      <view class="gender {{!draft.genderM ? 'on' : ''}}" data-g="F" bindtap="onGender">女</view>
+    </view>
+  </view>
+
+  <!-- 出身 -->
+  <view class="card">
+    <view class="row between">
+      <text class="lbl">出身</text>
+      <text class="reroll">可重抽 {{draft.rerolls}} 次</text>
+    </view>
+    <block wx:if="{{draft.origin}}">
+      <view class="origin">
+        <text class="origin-place">{{draft.origin.province}} · {{draft.origin.city}}</text>
+        <text class="origin-rarity">{{draft.origin.rarity}} · 距北京 {{draft.origin.distKm}} km</text>
+        <text class="origin-trait">{{draft.origin.trait}}</text>
+        <text class="origin-desc">{{draft.origin.traitDesc}}</text>
+        <text class="origin-keep">随身：{{draft.origin.keepsake}}</text>
+        <text class="origin-open">{{draft.origin.opening}}</text>
+        <text class="origin-money">开局存款 {{draft.origin.moneyText}}</text>
+      </view>
+    </block>
+    <view wx:else class="origin-empty">还没抽。点下面的按钮，看看命运把你放在哪。</view>
+    <button class="btn-ghost roll-btn" disabled="{{!draft.canRoll}}" bindtap="onRoll">
+      {{draft.rolled ? '再抽一次' : '抽出身'}}
+    </button>
+  </view>
+
+  <!-- 属性分配 -->
+  <view class="card">
+    <view class="row between">
+      <text class="lbl">初始属性</text>
+      <text class="attr-sum">合计 {{draft.attrSum}} / 50</text>
+    </view>
+    <view class="attr" wx:for="{{draft.attrs}}" wx:key="id">
+      <text class="attr-name">{{item.name}}</text>
+      <view class="attr-ctrl">
+        <view class="attr-btn" data-id="{{item.id}}" data-d="-1" bindtap="onAdj">−</view>
+        <text class="attr-val">{{item.value}}</text>
+        <view class="attr-btn" data-id="{{item.id}}" data-d="1" bindtap="onAdj">＋</view>
+      </view>
+    </view>
+  </view>
+
+  <button class="btn-primary create-go" disabled="{{!draft.canConfirm}}" bindtap="onConfirm">进回龙观</button>
+</view>

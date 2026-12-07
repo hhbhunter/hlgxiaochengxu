@@ -1,0 +1,53 @@
+/**
+ * core 共享打包入口 —— 小程序侧唯一依赖 H5 源码的地方。
+ *
+ * 架构约定（双端同源）：
+ *   - 本文件只做 re-export，不写任何业务逻辑、不做任何平台适配。
+ *   - 全部纯函数来自 ../../huilongguan-repo/src/core（H5 与小程序共用同一份规则）。
+ *   - 由 sync-core.mjs 用 esbuild 打成单文件 CommonJS → core/game-core.js。
+ *   - H5 源码零改动；core 层零 DOM / 零浏览器 API，天然可跨平台。
+ *
+ * 铁律：改玩法规则只能改 H5 的 src/core，然后重跑 sync-core.mjs；
+ *       绝不在小程序侧复制或改写规则，否则双端口径会分叉。
+ */
+export {
+  // 核心状态机
+  newGame, runAction, endDay, nextSlot, spendPoint,
+  startChain, chainAdvance, chainFinish, chainOptions,
+  applyEffect, pushRoute, beginDayEvent, resolveEvent, resolveNarrative,
+  finalizeEnding,
+  // 终局常量
+  START_MONEY, CROSSROAD_DAY, FINAL_DAY,
+  ESCAPE_MONEY, RISE_MONEY, STAY_REL_CHEN, STAY_MEANING,
+} from '../../huilongguan-repo/src/core/gameCore'
+
+export {
+  // 内容与地点
+  PLACES, REGIONS, ROAD_ACTS, CHAINS, COMPANIES,
+  companyOf, findPlace, findChain, placeUnlocked, isPlaceOpen, hoursText,
+} from '../../huilongguan-repo/src/core/content'
+
+export {
+  // 公式与时钟
+  SLOTS, SLOT_HOURS, AP_MAX, SLOT_START_MIN, DEFAULT_DUR,
+  WORK_START_MIN, LATE_WAGE_MULT,
+  minToHHMM, actionDur, durLabel, actionRate, slotFromClock,
+  effAttr, effAttrs, attrCapOfLevel, rollCheck,
+} from '../../huilongguan-repo/src/core/formulas'
+
+export { levelRow, expToNext, attrPointsTotal } from '../../huilongguan-repo/src/core/levels'
+
+// 行动可执行性（唯一判据，H5 与小程序共用，避免多端判定分叉）
+export { actionAvailability, blockedActs } from '../../huilongguan-repo/src/core/availability'
+
+export { EVENTS, EVENT_DAYS, eventById, pickEventForDay } from '../../huilongguan-repo/src/core/events'
+export { NARRATIVES, narrativeById } from '../../huilongguan-repo/src/core/narratives'
+export {
+  STORY_BEATS, beatById, beatFlag, beatStage, beatsAt, storyBeatView, resolveStoryBeat,
+} from '../../huilongguan-repo/src/core/storyBeats'
+
+export { ATTR_NAMES } from '../../huilongguan-repo/src/core/types'
+
+// 出身表来自 config JSON（esbuild 自动内联，小程序无需支持 JSON import）
+import origins from '../../huilongguan-repo/src/config/origins.json'
+export const ORIGINS = origins

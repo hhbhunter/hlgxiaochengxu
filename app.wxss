@@ -1,0 +1,33 @@
+/* 全局主题：回龙观 · 昼夜冷暖。纯色，不用 background-image（小程序约束）。 */
+page {
+  min-height: 100%;
+  background: #f2f4f8;
+  color: #1f2329;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+  --ink: #1f2329;
+  --muted: #6b7280;
+  --line: #e5e8ef;
+  --card: #ffffff;
+  --brand: #2f6fed;
+  --brand-soft: #eaf1ff;
+  --up: #d1382f;
+  --down: #17864a;
+  --night-bg: #121826;
+  --night-card: #1b2334;
+  --night-ink: #e8ecf5;
+}
+button { border-radius: 12rpx; }
+.btn-primary {
+  background: #2f6fed; color: #fff; border-radius: 14rpx;
+  font-size: 30rpx; line-height: 88rpx; height: 88rpx; border: none;
+}
+.btn-primary::after { border: none; }
+.btn-ghost {
+  background: transparent; color: #2f6fed; border: 2rpx solid #2f6fed;
+  border-radius: 14rpx; font-size: 28rpx; line-height: 80rpx; height: 84rpx;
+}
+.btn-ghost::after { border: none; }
+.card { background: #fff; border-radius: 18rpx; padding: 24rpx; margin-bottom: 20rpx; box-shadow: 0 2rpx 12rpx rgba(20,30,60,.05); }
+.muted { color: #6b7280; }
+.row { display: flex; align-items: center; }
+.between { justify-content: space-between; }

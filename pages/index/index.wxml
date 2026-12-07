@@ -1,0 +1,25 @@
+<view class="start">
+  <view class="start-sky">
+    <text class="start-kicker">回龙观 · 22:47</text>
+    <text class="start-title">回龙观打工人</text>
+    <text class="start-sub">240 天，一台电脑，一间次卧。\n你会走到哪一步？</text>
+    <view class="start-metro"></view>
+  </view>
+
+  <view class="start-body">
+    <view class="start-card">
+      <text class="start-card-title">一条通勤线，一段人生</text>
+      <text class="start-card-desc">早高峰的 13 号线、桌上的冷泡面、王姐留的那碗汤。\n把日子过成数值，也过成故事。</text>
+    </view>
+
+    <button class="start-btn start-btn-nec" wx:if="{{finished}}" bindtap="onViewEnding">这一局已结束 · 看结局</button>
+    <button class="btn-primary start-btn" wx:if="{{canContinue}}" bindtap="onContinue">继续这一局</button>
+    <button class="{{canContinue || finished ? 'btn-ghost' : 'btn-primary'}} start-btn" bindtap="onNew">开始新的一局</button>
+    <button class="start-clear" wx:if="{{hasSave}}" bindtap="onClear">清除存档重新开始</button>
+
+    <view class="start-foot">
+      <text class="start-foot-line">规则层与网页 H5 同源 · 本地存档</text>
+      <text class="start-foot-line">第 210 天有分歧，第 240 天收束</text>
+    </view>
+  </view>
+</view>

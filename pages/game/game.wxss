@@ -1,0 +1,138 @@
+.game { min-height: 100vh; display: flex; flex-direction: column; background: #f2f4f8; }
+.game.theme-night { background: #121826; }
+.game.theme-dusk { background: #eceff6; }
+
+/* ── HUD ── */
+.hud { background: #161d2e; padding: 26rpx 32rpx 24rpx; color: #eef2fb; }
+.hud-day { display: block; font-size: 34rpx; font-weight: 800; }
+.hud-slot { display: block; font-size: 23rpx; color: #9eabc6; margin-top: 4rpx; }
+.hud-money { text-align: right; }
+.hud-money-num { display: block; font-size: 36rpx; font-weight: 800; color: #ffd98a; }
+.hud-money-lbl { display: block; font-size: 21rpx; color: #9eabc6; }
+.hud-ap { margin-top: 20rpx; }
+.pip { width: 30rpx; height: 12rpx; border-radius: 4rpx; background: #39435a; margin-right: 8rpx; }
+.pip.on { background: #4f8bff; }
+.hud-ap-txt { font-size: 22rpx; color: #aeb9d2; margin-left: 10rpx; }
+.hud-sub { margin-top: 16rpx; font-size: 22rpx; color: #8f9cb8; }
+/* 出勤状态：待业 / 准时 / 迟到 / 未到点 / 漏卡 —— 每天都要看见 */
+.hud-work { margin-top: 14rpx; font-size: 22rpx; padding: 8rpx 16rpx; border-radius: 8rpx; display: inline-block; }
+.hud-work.tone-none { color: #9eabc6; background: rgba(255,255,255,.06); }
+.hud-work.tone-ok { color: #7ee2a8; background: rgba(53,179,110,.16); }
+.hud-work.tone-late { color: #ffc266; background: rgba(255,176,46,.18); }
+.hud-work.tone-wait { color: #9dc0ff; background: rgba(79,139,255,.16); }
+.hud-work.tone-missed { color: #ff9b93; background: rgba(209,56,47,.18); }
+.hud-debt { display: block; font-size: 20rpx; color: #ff9b93; margin-top: 4rpx; text-align: right; }
+
+.game-scroll { flex: 1; height: 0; padding: 24rpx 28rpx 0; box-sizing: border-box; }
+.section-hd { font-size: 26rpx; font-weight: 700; color: #6b7280; margin: 30rpx 4rpx 16rpx; letter-spacing: 1rpx; }
+.lbl { font-size: 29rpx; font-weight: 700; color: #1f2329; }
+
+/* ── 地点 ── */
+.place-name { font-size: 38rpx; font-weight: 800; color: #1f2329; }
+.place-tag { font-size: 22rpx; padding: 6rpx 16rpx; border-radius: 20rpx; }
+.place-tag.open { background: #e4f5ea; color: #17864a; }
+.place-tag.closed { background: #fdeaea; color: #d1382f; }
+.place-meta { display: block; font-size: 23rpx; color: #8a93a6; margin-top: 8rpx; }
+.place-desc { display: block; font-size: 25rpx; color: #4b5566; line-height: 1.7; margin-top: 14rpx; }
+.place-switch { display: flex; justify-content: space-between; align-items: center; margin-top: 22rpx; padding-top: 20rpx; border-top: 1rpx solid #eef0f5; font-size: 26rpx; color: #2f6fed; font-weight: 600; }
+.chev { font-size: 20rpx; }
+
+/* 地点导航 */
+.nav-card { padding: 8rpx 24rpx; }
+.nav-item { padding: 20rpx 0; border-bottom: 1rpx solid #f0f2f6; }
+.nav-item:last-child { border-bottom: none; }
+.nav-item.cur .nav-name { color: #2f6fed; font-weight: 800; }
+.nav-item.locked { opacity: .45; }
+.nav-name { font-size: 28rpx; color: #1f2329; }
+.nav-meta { display: block; font-size: 22rpx; color: #98a0b0; margin-top: 4rpx; }
+.nav-flag { font-size: 21rpx; color: #2f6fed; }
+.nav-flag.lock { color: #98a0b0; }
+.nav-flag.closed { color: #d1382f; }
+
+/* 楼层 */
+.floor-tabs { display: flex; flex-wrap: wrap; margin: 20rpx 0 4rpx; }
+.floor-tab { padding: 12rpx 26rpx; margin: 0 14rpx 12rpx 0; background: #e9edf5; border-radius: 24rpx; font-size: 25rpx; color: #5b6478; }
+.floor-tab.on { background: #2f6fed; color: #fff; font-weight: 700; }
+.floor-count { margin-left: 10rpx; font-size: 20rpx; }
+
+/* 情节节拍 */
+.beat { background: #fff8e9; border: 1rpx solid #f2dfae; border-radius: 16rpx; padding: 24rpx; margin-bottom: 18rpx; }
+.beat-title { display: block; font-size: 29rpx; font-weight: 800; color: #8a6520; }
+.beat-body { display: block; font-size: 25rpx; color: #6b5a3a; line-height: 1.8; margin: 12rpx 0 18rpx; }
+.beat-choice { background: #fff; border: 1rpx solid #e5c880; border-radius: 12rpx; padding: 16rpx 20rpx; font-size: 26rpx; color: #6b4f18; margin-top: 12rpx; }
+.beat-later { font-size: 23rpx; color: #a08a5c; }
+
+/* 行动清单 */
+.spot { margin-bottom: 22rpx; }
+.spot-name { display: block; font-size: 26rpx; font-weight: 700; color: #374151; margin: 0 0 12rpx 4rpx; }
+.act { background: #fff; border-radius: 16rpx; padding: 22rpx 24rpx; margin-bottom: 14rpx; box-shadow: 0 2rpx 10rpx rgba(20,30,60,.04); border-left: 6rpx solid #2f6fed; }
+.act-off { border-left-color: #cdd3df; opacity: .62; }
+.act-name { font-size: 28rpx; font-weight: 700; color: #1f2329; }
+.act-ap { font-size: 23rpx; color: #2f6fed; font-weight: 700; }
+.act-desc { display: block; font-size: 24rpx; color: #6b7280; line-height: 1.7; margin-top: 8rpx; }
+.act-foot { margin-top: 12rpx; }
+.act-tag { font-size: 21rpx; color: #98a0b0; }
+.act-rate { font-size: 21rpx; color: #17864a; }
+.act-reason { font-size: 21rpx; color: #d1382f; }
+
+/* 街面 */
+.road { background: #fff; border-radius: 16rpx; padding: 20rpx 24rpx; margin-bottom: 16rpx; }
+.road-name { display: block; font-size: 27rpx; font-weight: 700; color: #1f2329; }
+.road-desc { display: block; font-size: 23rpx; color: #8a93a6; margin: 6rpx 0 14rpx; }
+.road .act { box-shadow: none; border: 1rpx solid #eef0f5; border-left: 6rpx solid #17a06a; padding: 16rpx 18rpx; }
+
+/* 属性分配 */
+.alloc { background: #eaf1ff; }
+.alloc-cap { font-size: 22rpx; color: #6b7a99; }
+.attr-item { display: flex; align-items: center; margin-top: 16rpx; }
+.attr-name { font-size: 26rpx; color: #2b3242; width: 110rpx; }
+.attr-val { font-size: 30rpx; font-weight: 800; color: #1f2329; min-width: 56rpx; }
+.attr-cap { font-size: 22rpx; color: #8a94a8; flex: 1; }
+.alloc-btn { background: #fff; color: #2f6fed; font-size: 24rpx; padding: 8rpx 26rpx; border-radius: 20rpx; font-weight: 700; }
+.alloc-btn.dis { background: #e2e6ee; color: #a3abbb; }
+
+/* 操作 */
+.ops { margin: 30rpx 0 10rpx; }
+.op-btn { width: 100%; margin-bottom: 18rpx; }
+
+/* 日志 */
+.log { display: flex; align-items: flex-start; padding: 16rpx 4rpx; border-bottom: 1rpx solid #e9ecf2; }
+.log-day { font-size: 21rpx; color: #98a0b0; width: 66rpx; flex-shrink: 0; }
+.log-main { flex: 1; }
+.log-text { display: block; font-size: 25rpx; color: #374151; line-height: 1.6; }
+.log-fail { color: #a0a6b2; }
+.log-note { display: block; font-size: 22rpx; color: #8a93a6; line-height: 1.6; margin-top: 3rpx; }
+.log-dm { font-size: 23rpx; color: #d1382f; margin-left: 12rpx; flex-shrink: 0; }
+.tail { height: 60rpx; }
+
+/* toast */
+.toast { position: fixed; left: 32rpx; right: 32rpx; bottom: 40rpx; background: rgba(22,29,46,.94); border-radius: 16rpx; padding: 24rpx 28rpx; z-index: 30; }
+.toast-text { display: block; color: #fff; font-size: 28rpx; font-weight: 700; }
+.toast-note { display: block; color: #c3cbe0; font-size: 24rpx; line-height: 1.6; margin-top: 8rpx; }
+.toast-money { display: flex; justify-content: space-between; margin-top: 16rpx; padding-top: 14rpx; border-top: 1rpx solid rgba(255,255,255,.12); }
+.toast-dm { font-size: 26rpx; color: #ffb3ad; }
+.toast-after { font-size: 23rpx; color: #9eabc6; }
+
+/* 覆盖层 */
+.overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(10,14,24,.72); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 44rpx; box-sizing: border-box; }
+.chain-box, .modal-box { width: 100%; max-height: 86vh; overflow-y: auto; background: #fff; border-radius: 24rpx; padding: 40rpx 34rpx; box-sizing: border-box; }
+.chain-kicker, .modal-kicker { display: block; font-size: 23rpx; color: #2f6fed; letter-spacing: 3rpx; font-weight: 700; }
+.chain-text { display: block; font-size: 30rpx; color: #1f2329; line-height: 1.9; margin: 26rpx 0 34rpx; }
+.modal-title { display: block; font-size: 38rpx; font-weight: 800; color: #1f2329; margin: 16rpx 0 20rpx; }
+.modal-body { display: block; font-size: 27rpx; color: #4b5566; line-height: 1.9; margin-bottom: 30rpx; }
+.chain-btn, .modal-btn { width: 100%; margin-top: 20rpx; }
+.chain-opt, .modal-choice { background: #f4f7fd; border: 1rpx solid #dce6f8; border-radius: 14rpx; padding: 22rpx 24rpx; font-size: 27rpx; color: #1f2329; margin-bottom: 16rpx; }
+.chain-skip { background: transparent; color: #98a0b0; font-size: 24rpx; margin-top: 20rpx; }
+.chain-skip::after { border: none; }
+
+/* 结算 */
+.settle-row { display: flex; justify-content: space-between; padding: 14rpx 0; border-bottom: 1rpx solid #f0f2f6; }
+.settle-lbl { font-size: 26rpx; color: #6b7280; }
+.settle-val { font-size: 26rpx; color: #1f2329; font-weight: 600; }
+.settle-net { padding: 22rpx 0; font-size: 28rpx; font-weight: 700; color: #1f2329; }
+.net-up { color: #d1382f; font-size: 32rpx; }
+.net-down { color: #17864a; font-size: 32rpx; }
+.settle-lines { background: #f7f9fc; border-radius: 12rpx; padding: 20rpx; margin-bottom: 6rpx; }
+.settle-line { display: block; font-size: 23rpx; color: #5b6478; line-height: 1.9; }
+
+.loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; color: #8a93a6; font-size: 27rpx; }

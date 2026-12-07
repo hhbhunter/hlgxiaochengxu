@@ -1,0 +1,17 @@
+<view class="ending tone-{{ending.tone}}" wx:if="{{ending}}">
+  <view class="ending-sky">
+    <text class="ending-kicker">第 {{ending.day}} 天 · 收束</text>
+    <text class="ending-title">{{ending.title}}</text>
+    <text class="ending-sub">{{ending.sub}}</text>
+  </view>
+  <view class="ending-body">
+    <view class="ending-card">
+      <text class="ending-card-hd">这一局的数字</text>
+      <text class="ending-line" wx:for="{{ending.lines}}" wx:for-item="ln" wx:key="k">{{ln.text}}</text>
+    </view>
+    <text class="ending-quote">「不要因为走得太远，忘了当初为什么出发。」</text>
+    <button class="btn-primary ending-btn" bindtap="onRestart">再来一局</button>
+    <button class="ending-home" bindtap="onHome">回到首页</button>
+  </view>
+</view>
+<view class="loading" wx:else><text>正在读取结局…</text></view>

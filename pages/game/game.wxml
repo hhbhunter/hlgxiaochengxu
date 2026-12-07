@@ -1,0 +1,211 @@
+<view class="game theme-{{theme}}" wx:if="{{hud}}">
+  <!-- ── 顶部 HUD ── -->
+  <view class="hud">
+    <view class="hud-top row between">
+      <view>
+        <text class="hud-day">{{hud.dayText}}</text>
+        <text class="hud-slot">{{hud.slotName}} · {{hud.clockText}}</text>
+      </view>
+      <view class="hud-money">
+        <text class="hud-money-num">{{hud.moneyText}}</text>
+        <text class="hud-money-lbl">存款</text>
+        <text class="hud-debt" wx:if="{{hud.debtText}}">{{hud.debtText}}</text>
+      </view>
+    </view>
+    <view class="hud-ap row">
+      <view class="pip {{item.on ? 'on' : ''}}" wx:for="{{hud.apPips}}" wx:key="k"></view>
+      <text class="hud-ap-txt">行动点 {{hud.ap}}/{{hud.apMax}}</text>
+    </view>
+    <view class="hud-work tone-{{hud.workTone}}">
+      <text>{{hud.workText}}</text>
+    </view>
+    <view class="hud-sub row between">
+      <text>Lv.{{hud.level}} · {{hud.companyName}}</text>
+      <text>心气 {{hud.meaning}} · 状态 {{hud.burnText}}</text>
+    </view>
+  </view>
+
+  <scroll-view class="game-scroll" scroll-y>
+    <!-- ── 当前地点 ── -->
+    <view class="card place-card">
+      <view class="row between">
+        <text class="place-name">{{place.name}}</text>
+        <text class="place-tag {{place.open ? 'open' : 'closed'}}">{{place.open ? '营业中' : '已闭店'}}</text>
+      </view>
+      <text class="place-meta">{{place.region}} · {{place.hoursText}}</text>
+      <text class="place-desc">{{place.desc}}</text>
+      <view class="place-switch" bindtap="onTogglePlaces">
+        <text>{{placesOpen ? '收起地点' : placesText}}</text>
+        <text class="chev">{{placesOpen ? '▲' : '▼'}}</text>
+      </view>
+    </view>
+
+    <!-- ── 地点导航（可折叠） ── -->
+    <view class="card nav-card" wx:if="{{placesOpen}}">
+      <view class="nav-item {{item.current ? 'cur' : ''}} {{item.unlocked ? '' : 'locked'}}"
+            wx:for="{{places}}" wx:key="id"
+            data-id="{{item.id}}" bindtap="onNavigate">
+        <view class="row between">
+          <text class="nav-name">{{item.name}}</text>
+          <text class="nav-flag" wx:if="{{item.current}}">所在</text>
+          <text class="nav-flag lock" wx:elif="{{!item.unlocked}}">未解锁</text>
+          <text class="nav-flag closed" wx:elif="{{!item.open}}">闭店</text>
+        </view>
+        <text class="nav-meta">{{item.region}} · {{item.hoursText}}</text>
+      </view>
+    </view>
+
+    <!-- ── 楼层 / 房间 ── -->
+    <view class="floor-tabs" wx:if="{{hasMultiFloor}}">
+      <view class="floor-tab {{item.current ? 'on' : ''}}" wx:for="{{place.interiors}}" wx:key="id"
+            data-id="{{item.id}}" bindtap="onFloor">
+        <text>{{item.name}}</text>
+        <text class="floor-count" wx:if="{{item.openCount > 0}}">{{item.openCount}}</text>
+      </view>
+    </view>
+
+    <!-- ── 情节节拍内联卡 ── -->
+    <view class="beat" wx:for="{{beats}}" wx:for-item="b" wx:key="id">
+      <text class="beat-title">{{b.title}}</text>
+      <text class="beat-body">{{b.body}}</text>
+      <block wx:if="{{b.stage === 'active'}}">
+        <view class="beat-choice" wx:for="{{b.choices}}" wx:for-item="c" wx:key="idx"
+              data-id="{{b.id}}" data-idx="{{c.idx}}" bindtap="onBeat">{{c.label}}</view>
+      </block>
+      <text class="beat-later" wx:else>{{b.laterHint}}</text>
+    </view>
+
+    <!-- ── 行动清单 ── -->
+    <view class="section-hd">在这里可以做</view>
+    <block wx:for="{{place.interiors}}" wx:for-item="it" wx:key="id">
+      <view class="spot-group" wx:if="{{it.current}}">
+        <view class="spot" wx:for="{{it.spots}}" wx:for-item="sp" wx:key="id">
+          <text class="spot-name">{{sp.name}}</text>
+          <view class="act {{a.ok ? '' : 'act-off'}}"
+                wx:for="{{sp.actions}}" wx:for-item="a" wx:key="id"
+                data-place="{{place.id}}" data-interior="{{it.id}}" data-spot="{{sp.id}}" data-act="{{a.id}}"
+                bindtap="onAct">
+            <view class="row between">
+              <text class="act-name">{{a.name}}</text>
+              <text class="act-ap">{{a.apText}}</text>
+            </view>
+            <text class="act-desc">{{a.desc}}</text>
+            <view class="act-foot row between">
+              <text class="act-tag">{{a.durText}}</text>
+              <text class="act-rate" wx:if="{{a.rateText}}">成功率 {{a.rateText}}</text>
+              <text class="act-reason" wx:if="{{!a.ok}}">{{a.reason}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ── 街面轻行动 ── -->
+    <view class="section-hd">路上顺便</view>
+    <view class="road" wx:for="{{roads}}" wx:for-item="r" wx:key="id">
+      <text class="road-name">{{r.name}}</text>
+      <text class="road-desc">{{r.desc}}</text>
+      <view class="act {{a.ok ? '' : 'act-off'}}" wx:for="{{r.acts}}" wx:for-item="a" wx:key="id"
+            data-road="{{r.id}}" data-act="{{a.id}}" bindtap="onRoadAct">
+        <view class="row between">
+          <text class="act-name">{{a.name}}</text>
+          <text class="act-ap">{{a.apText}}</text>
+        </view>
+        <text class="act-reason" wx:if="{{!a.ok}}">{{a.reason}}</text>
+      </view>
+    </view>
+
+    <!-- ── 属性点分配（带当前值与上限，加满后按钮变灰） ── -->
+    <view class="card alloc" wx:if="{{hud.points > 0}}">
+      <view class="row between">
+        <text class="lbl">有 {{hud.points}} 点可分配</text>
+        <text class="alloc-cap">本等级上限 {{attrCap}}</text>
+      </view>
+      <view class="attr-item" wx:for="{{attrs}}" wx:key="id">
+        <text class="attr-name">{{item.name}}</text>
+        <text class="attr-val">{{item.value}}</text>
+        <text class="attr-cap">/ {{item.cap}}</text>
+        <view class="alloc-btn {{item.canAdd ? '' : 'dis'}}" data-id="{{item.id}}" bindtap="onAlloc">{{item.maxed ? '已满' : '＋'}}</view>
+      </view>
+    </view>
+
+    <!-- ── 底部操作 ── -->
+    <view class="ops">
+      <button class="btn-ghost op-btn" wx:if="{{canNextSlot}}" bindtap="onNextSlot">下一时段</button>
+      <button class="btn-ghost op-btn" bindtap="onEndDay">收工睡觉（结算）</button>
+      <button class="btn-ghost op-btn" bindtap="onHome">回到首页</button>
+    </view>
+
+    <!-- ── 日志 ── -->
+    <view class="section-hd" wx:if="{{log.length > 0}}">这些天发生了</view>
+    <view class="log" wx:for="{{log}}" wx:for-item="l" wx:key="k">
+      <text class="log-day">{{l.dayText}}</text>
+      <view class="log-main">
+        <text class="log-text {{l.ok ? '' : 'log-fail'}}">{{l.text}}</text>
+        <text class="log-note" wx:if="{{l.note}}">{{l.note}}</text>
+      </view>
+      <text class="log-dm" wx:if="{{l.dmText}}">{{l.dmText}}</text>
+    </view>
+    <view class="tail"></view>
+  </scroll-view>
+
+  <!-- ── 轻提示 toast ── -->
+  <view class="toast" wx:if="{{toast}}" bindtap="onDismiss">
+    <text class="toast-text">{{toast.text}}</text>
+    <text class="toast-note" wx:if="{{toast.note}}">{{toast.note}}</text>
+    <view class="toast-money" wx:if="{{toast.dmText || toast.afterText}}">
+      <text class="toast-dm">{{toast.dmText}}</text>
+      <text class="toast-after">余额 {{toast.afterText}}</text>
+    </view>
+  </view>
+
+  <!-- ── 链演出（全屏覆盖） ── -->
+  <view class="overlay" wx:if="{{chain}}">
+    <view class="chain-box">
+      <text class="chain-kicker">在路上 · {{chain.name}}</text>
+      <text class="chain-text">{{chain.text}}</text>
+      <block wx:if="{{chain.beat}}">
+        <button class="btn-primary chain-btn" bindtap="onChainNext">继续</button>
+      </block>
+      <block wx:else>
+        <view class="chain-opt" wx:for="{{chain.options}}" wx:key="idx" data-idx="{{item.idx}}" bindtap="onChainChoice">{{item.label}}</view>
+      </block>
+      <button class="chain-skip" bindtap="onChainExit">直接过去</button>
+    </view>
+  </view>
+
+  <!-- ── 事件 / 叙事 / 结算弹窗 ── -->
+  <view class="overlay" wx:if="{{modal}}">
+    <!-- 结算 -->
+    <block wx:if="{{modal.kind === 'settlement'}}">
+      <view class="modal-box">
+        <text class="modal-title">{{modal.title}}</text>
+        <view class="settle-row" wx:for="{{modal.rows}}" wx:key="label">
+          <text class="settle-lbl">{{item.label}}</text>
+          <text class="settle-val">{{item.value}}</text>
+        </view>
+        <view class="settle-net row between">
+          <text>今日净变化</text>
+          <text class="{{modal.netTone === 'up' ? 'net-up' : 'net-down'}}">{{modal.netText}}</text>
+        </view>
+        <view class="settle-lines">
+          <text class="settle-line" wx:for="{{modal.lines}}" wx:for-item="ln" wx:key="k">· {{ln.text}}</text>
+        </view>
+        <button class="btn-primary modal-btn" bindtap="onAckSettlement">{{modal.okText}}</button>
+      </view>
+    </block>
+    <!-- 事件 / 叙事 -->
+    <block wx:else>
+      <view class="modal-box">
+        <text class="modal-kicker">{{modal.kind === 'event' ? '今天的一件事' : '场景'}}</text>
+        <text class="modal-title">{{modal.title}}</text>
+        <text class="modal-body">{{modal.body}}</text>
+        <view class="modal-choice" wx:for="{{modal.choices}}" wx:key="idx" data-kind="{{modal.kind}}" data-idx="{{item.idx}}" bindtap="onChoice">{{item.label}}</view>
+      </view>
+    </block>
+  </view>
+</view>
+
+<view class="loading" wx:else>
+  <text>正在读取存档…</text>
+</view>

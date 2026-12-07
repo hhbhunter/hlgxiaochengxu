@@ -1,0 +1,27 @@
+{
+  "description": "回龙观打工人 · 微信小程序（与网页 H5 同源规则层）",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": ".workbuddy"
+      },
+      {
+        "type": "folder",
+        "value": "build"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "bundle": false,
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "urlCheck": true
+  },
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "hlg-miniprogram",
+  "miniprogramRoot": "./"
+}

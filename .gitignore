@@ -1,0 +1,8 @@
+# 本机工具元数据（WorkBuddy 脚手架记录，非源码）
+.workbuddy/
+
+# 依赖与临时文件
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
