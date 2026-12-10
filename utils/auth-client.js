@@ -63,7 +63,9 @@ module.exports = {
   sendSms: (phone, ticket) => request('POST', '/auth/sms/send', { phone: phone, ticket: ticket }),
   bind: (phone, smsCode, ticket) => request('POST', '/auth/bind', { phone: phone, smsCode: smsCode, ticket: ticket }),
   session: () => request('GET', '/session'),
-  logout: () => { clearCookie(); return request('POST', '/auth/logout') },
+  // 先带 Cookie 请求后端撤销 session（后端 bearerOrCookie 取 token 后 revoke），
+  // 再清本地 Cookie。顺序颠倒会导致登出请求无凭据、服务端 token 7 天内仍有效。
+  logout: () => request('POST', '/auth/logout').then(r => { clearCookie(); return r }),
   getSave: () => request('GET', '/save'),
   putSave: body => request('PUT', '/save', body),
   deleteSave: () => request('DELETE', '/save'),

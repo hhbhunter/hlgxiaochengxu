@@ -84,7 +84,12 @@ function createMockBackend() {
         saves.delete(uid)
         return R(204, {})
       }
-      if (p === '/auth/logout' && method === 'POST') return R(204, {}, { 'Set-Cookie': 'hlg_session=; Max-Age=0' })
+      // logout 必须带 token 到服务端 revoke（与 H5 语义一致）；先清 cookie 再请求会导致 token 仍有效
+      if (p === '/auth/logout' && method === 'POST') {
+        const tok = tokenOf(cookie)
+        if (tok) sessions.delete(tok)
+        return R(204, {}, { 'Set-Cookie': 'hlg_session=; Max-Age=0' })
+      }
       return R(404, { code: 'NOT_FOUND' })
     },
     cookieOf: () => mem.get('hlg_session') || '',
@@ -201,6 +206,12 @@ try {
   Cloud.disable()
   ok('disable 后回退本地 adapter', Adapter.getAdapter() === Adapter.local)
   ok('disable 后 isEnabled=false', Cloud.isEnabled() === false)
+  // 登出语义：必须先带 token 请求后端 revoke 再清本地 cookie（顺序颠倒会留活 token）
+  const tokBefore = backend.cookieOf()
+  await AuthClient.logout()
+  ok('登出后本地 cookie 已清', !mem.get('hlg_session'))
+  const replay = backend.handle('GET', '/session', {}, tokBefore)
+  ok('登出后旧服务端 token 被撤销（重放 401）', replay.statusCode === 401)
   // 不同手机号放最后：bind 会切换 session，之后不再做云档读写
   const c3 = await Account.wxLogin()
   const t3 = await Account.wechatLogin(c3)
