@@ -15,35 +15,13 @@
  */
 const C = require('../core/game-core.js')
 const buildVM = require('./view-model.js')
+const A = require('./save-adapter.js')
 
-const KEY_MAIN = 'hlg_main'
-const KEY_SNAP = i => `hlg_snap${i}`
-
-// ── 存档层 ──────────────────────────────────────────────────
-function saveGame(s) {
-  try {
-    wx.setStorageSync(KEY_MAIN, s)
-    wx.setStorageSync(KEY_SNAP(s.day % 3), s)   // 轮转快照，主档损坏时兜底
-  } catch (e) { console.warn('[save] 存档写入失败', e) }
-}
-function loadGame() {
-  try {
-    const main = wx.getStorageSync(KEY_MAIN)
-    if (main && main.day) return main
-    // 主档损坏 → 取 day 最大的快照
-    const snaps = [0, 1, 2].map(i => wx.getStorageSync(KEY_SNAP(i))).filter(x => x && x.day)
-    return snaps.sort((a, b) => b.day - a.day)[0] || null
-  } catch (e) { return null }
-}
-function clearSave() {
-  try {
-    wx.removeStorageSync(KEY_MAIN)
-    for (let i = 0; i < 3; i++) wx.removeStorageSync(KEY_SNAP(i))
-  } catch (e) { /* fail-silent */ }
-}
-function hasSave() {
-  try { const m = wx.getStorageSync(KEY_MAIN); return !!(m && m.day) } catch (e) { return false }
-}
+// ── 存档层：转交 adapter（按统一 userId 隔离，未登录时键名与历史一致）──
+function saveGame(s) { A.getAdapter().save(A.userId(), s) }
+function loadGame() { return A.getAdapter().load(A.userId()) }
+function clearSave() { A.getAdapter().clear(A.userId()) }
+function hasSave() { return A.getAdapter().has(A.userId()) }
 /** 能继续 = 有档且尚未结局（结局档点「继续」会游戏页→结局页绕一圈） */
 function canContinue() {
   return !!(state && !state.ending)

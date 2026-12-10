@@ -43,7 +43,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 
 不需要重跑 sync-core，直接改 `pages/`、`utils/view-model.js`，再跑 `verify-vm.mjs` 确认 VM 无函数/undefined 泄漏即可。
 
-## 四个校验脚本
+## 校验脚本
 
 | 脚本 | 覆盖 |
 |---|---|
@@ -52,6 +52,8 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 | `verify-vm.mjs` | 遍历 start/create/game/结算/事件/链/节拍/结局 所有状态，检查 VM 无函数、无 undefined（17 项） |
 | `verify-native.mjs` | 原生工程静态自检：JSON 合法性 / pages 与文件对应 / require 路径 / WXML 标签配对 / WXSS 兼容（无 inset、grid、background-image）/ WXML 内平台 API 残留 / bindtap 方法齐全（79 项） |
 | `audit-flow.mjs` | 可玩性与动线巡检：按真实页面入口逐帧点击（不用 forceEndDay 捷径），覆盖冷启动、导航、楼层、行动、弹窗出口、收工结算、结局、异常入口、存档容错、节拍归属、关键反馈可见性（75 项） |
+| `verify-save-adapter.mjs` | 存档适配器契约：历史键兼容 / 快照轮转与损坏回退 / userId 隔离 / clear 范围 / 注入实现选路 / 默认零副作用（23 项） |
+| `set-appid.mjs --check` | 校验 project.config.json 与 utils/app-config.js 的 AppID 一致、是否具备登录条件（不编造凭据，游客模式不算失败） |
 
 这些脚本在 Node 端跑，不依赖微信开发者工具。
 
@@ -76,13 +78,30 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 - 旧档迁移（`hydrate`）复刻 H5 `gameStore.goto` 的 20+ 字段补默认值；`day>=240 && !ending` 直接定格。
 - 单档约 0.8KB，远低于小程序 storage 10MB 上限。
 
+### 统一身份与存档适配器（2026-12-10）
+
+- 读写统一走 `utils/save-adapter.js` 契约：`load/save/clear/has`，**均带 userId**；
+  默认实现是本地 wx storage，键名与上面完全一致；云端 / 自建后端实现通过 `setAdapter()` 注入，
+  编排层 `game-engine.js` 与页面层零改动（对应 H5 的 `src/save/adapter.ts`）。
+- 未登录（userId=null）沿用 `hlg_main` / `hlg_snap0..2`，**老档零迁移**；
+  登录后按 `u:<userId>:main` / `u:<userId>:snapN` 隔离，`clear` 只删当前账号的 4 个键。
+- 契约为**同步签名**（编排层全同步）：云实现需自行预取并把状态缓存到本地后再注入，
+  离线时自动回退本地兜底；完整冲突策略（双端并发覆盖）属后续排期，本轮未做。
+- 身份由 `utils/account.js` 提供：`app.onLaunch` 调一次 `resolve()`；
+  未配置真实 AppID / 后端时立即返回 null，**不调用 wx.login、不发请求、不写存储**。
+
 ## 已知边界（本轮 MVP）
 
 - **地图**：采用列表式地点/行动清单，未做 canvas 版 SVG 场景重绘（属评估里的「标准档」）。
 - **3D 人物**：未迁移（900 行原生 WebGL，对玩法零贡献），按评估建议砍掉。
 - **故事节拍**：走内联卡片（`storyBeatView`），与 H5 的平面图内联卡同源。
-- **未做**：云端存档、登录、账号体系；部署（H5 静态托管 + 小程序提审）留待后续。
-- 若后续要上云，按小程序开发 skill 的 `cloud-service` 流程接入，页面层无需重写（存档层替换即可）。
+- **当前状态**：统一身份与存档适配器的**代码已就绪，后端未接入**——
+  `project.config.json` 仍是 `touristappid`（游客 AppID），`AUTH_ENDPOINT` 为空，
+  因此不会调用 `wx.login`、不发网络请求，游戏仍是两端各自本地档、**进度不互通**。
+  真实凭据用 `node build/set-appid.mjs <真实AppID> <后端session地址>` 一次性写入两处。
+- **未做**：真实微信登录联调、云端存档、云环境开通、跨端进度同步、账号切换 UI、部署提审。
+- 若后续要上云，按小程序开发 skill 的 `cloud-service` 流程接入，页面层无需重写（存档层替换即可）；
+  H5 预览无法做真实微信登录，真机 / 体验版验证之前**不得声称云端读写可用**。
 
 ## 目录说明
 
