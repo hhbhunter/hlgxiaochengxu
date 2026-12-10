@@ -1,0 +1,27 @@
+<view class="login">
+  <view class="login-head">
+    <text class="login-title">账号</text>
+    <text class="login-sub">微信登录入口，手机号手动输入并绑定。两端同一手机号即同一份存档。</text>
+  </view>
+
+  <view class="login-card" wx:if="{{loggedIn}}">
+    <text class="login-card-title">已登录</text>
+    <text class="login-card-desc">userId {{uid}}…</text>
+    <button class="btn-ghost login-btn" bindtap="onLogout">退出登录</button>
+  </view>
+
+  <view class="login-card" wx:if="{{!loggedIn}}">
+    <text class="login-card-title">第一步 · 微信登录</text>
+    <button class="btn-primary login-btn" disabled="{{busy}}" bindtap="onWechat">{{ticket ? '微信已登录' : '微信登录'}}</button>
+
+    <text class="login-card-title login-gap">第二步 · 绑定手机号</text>
+    <input class="login-input" type="number" maxlength="11" placeholder="手动输入手机号" value="{{phone}}" bindinput="onPhone" />
+    <button class="btn-ghost login-btn" disabled="{{busy}}" bindtap="onSendSms">发送验证码</button>
+    <input class="login-input" type="number" maxlength="6" placeholder="短信验证码" value="{{sms}}" bindinput="onSms" />
+    <button class="btn-primary login-btn" disabled="{{busy}}" bindtap="onBind">绑定并启用云存档</button>
+    <text class="login-note">未接入真实微信网站应用 / 短信服务前为开发态模拟。</text>
+  </view>
+
+  <text class="login-msg" wx:if="{{msg}}">{{msg}}</text>
+  <button class="btn-ghost login-btn" bindtap="onBack">返回</button>
+</view>

@@ -1,0 +1,12 @@
+.login { min-height: 100vh; background: #f2f4f8; padding: 40rpx 36rpx 60rpx; }
+.login-head { margin-bottom: 36rpx; }
+.login-title { display: block; font-size: 44rpx; font-weight: 700; color: #1f2329; }
+.login-sub { display: block; font-size: 25rpx; color: #6b7280; line-height: 1.8; margin-top: 14rpx; }
+.login-card { background: #fff; border-radius: 18rpx; padding: 32rpx; margin-bottom: 28rpx; }
+.login-card-title { display: block; font-size: 30rpx; font-weight: 700; color: #1f2329; margin-bottom: 18rpx; }
+.login-card-desc { display: block; font-size: 26rpx; color: #6b7280; margin-bottom: 20rpx; }
+.login-gap { margin-top: 36rpx; }
+.login-input { background: #f5f7fa; border: 1rpx solid #dfe4ec; border-radius: 10rpx; padding: 20rpx 22rpx; font-size: 28rpx; color: #1f2329; margin-bottom: 18rpx; }
+.login-btn { width: 100%; margin-bottom: 18rpx; }
+.login-note { display: block; font-size: 23rpx; color: #98a0b0; line-height: 1.7; margin-top: 8rpx; }
+.login-msg { display: block; font-size: 25rpx; color: #b26a13; line-height: 1.7; margin: 8rpx 0 24rpx; }

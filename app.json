@@ -3,7 +3,8 @@
     "pages/index/index",
     "pages/create/create",
     "pages/game/game",
-    "pages/ending/ending"
+    "pages/ending/ending",
+    "pages/login/login"
   ],
   "window": {
     "navigationBarTitleText": "回龙观打工人",

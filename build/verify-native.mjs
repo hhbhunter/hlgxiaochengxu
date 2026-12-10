@@ -84,7 +84,8 @@ const core = read('core/game-core.js')
 ok('core bundle 零浏览器 API', !/\bdocument\.|\bwindow\.|localStorage|indexedDB|navigator\.|XMLHttpRequest/.test(core))
 for (const jf of jsFiles.filter(f => !f.includes('core/game-core'))) {
   const s = fs.readFileSync(jf, 'utf8')
-  ok(`${path.relative(ROOT, jf)} 无浏览器 API`, !/\bdocument\.|\bwindow\.(?!set)|localStorage|fetch\(/.test(s))
+  // \bfetch\( 需词边界：否则自定义函数名 prefetch( 会被误判为浏览器 fetch API
+  ok(`${path.relative(ROOT, jf)} 无浏览器 API`, !/\bdocument\.|\bwindow\.(?!set)|localStorage|\bfetch\(/.test(s))
 }
 
 // 7. bindtap / bindinput 方法存在

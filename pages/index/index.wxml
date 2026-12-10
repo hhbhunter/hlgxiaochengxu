@@ -16,6 +16,7 @@
     <button class="btn-primary start-btn" wx:if="{{canContinue}}" bindtap="onContinue">继续这一局</button>
     <button class="{{canContinue || finished ? 'btn-ghost' : 'btn-primary'}} start-btn" bindtap="onNew">开始新的一局</button>
     <button class="start-clear" wx:if="{{hasSave}}" bindtap="onClear">清除存档重新开始</button>
+    <button class="start-acct" wx:if="{{accountEnabled}}" bindtap="onGoAccount">{{loggedIn ? '账号：已登录' : '账号：登录 / 绑定手机号'}}</button>
 
     <view class="start-foot">
       <text class="start-foot-line">规则层与网页 H5 同源 · 本地存档</text>

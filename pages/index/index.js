@@ -1,11 +1,24 @@
 // 首页：开始 / 继续。存档检测交给编排引擎，页面不做规则判断。
 const E = require('../../utils/game-engine.js')
+const CFG = require('../../utils/app-config.js')
+const Account = require('../../utils/account.js')
+const Cloud = require('../../utils/cloud-adapter.js')
 
 Page({
-  data: { hasSave: false, canContinue: false, finished: false },
+  data: {
+    hasSave: false, canContinue: false, finished: false,
+    accountEnabled: false, loggedIn: false,
+  },
 
   onShow() {
-    // 每次回到首页都重新探活存档（结局重开、清档后需刷新按钮状态）
+    this.refresh()
+    // 云档预取完成后再刷一次，避免首页先显示本地档
+    const app = getApp()
+    const ready = app && app.globalData && app.globalData.cloudReady
+    if (ready) ready.then(() => this.refresh())
+  },
+
+  refresh() {
     E.init()
     const s = E.getState()
     this.setData({
@@ -13,8 +26,27 @@ Page({
       canContinue: E.canContinue(),
       // 结局已定：不再给「继续」，改成「看结局」，避免游戏页→结局页绕一圈
       finished: !!(s && s.ending),
+      accountEnabled: CFG.isConfigured(),
+      loggedIn: !!Account.currentUserIdSync(),
+    })
+    this.checkConflict()
+  },
+
+  checkConflict() {
+    const c = Cloud.conflict()
+    if (!c) return
+    wx.showModal({
+      title: '存档冲突',
+      content: '云端第 ' + c.day + ' 天（' + c.device_tag + '，rev ' + c.rev + '），本机也有改动。请选择保留哪一份，不会自动覆盖。',
+      confirmText: '用本机',
+      cancelText: '用云端',
+      success: r => {
+        Cloud.resolveConflict(r.confirm ? 'local' : 'remote').then(() => this.refresh())
+      },
     })
   },
+
+  onGoAccount() { wx.navigateTo({ url: '/pages/login/login' }) },
 
   onContinue() {
     E.continueGame()

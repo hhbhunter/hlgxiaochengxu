@@ -3,9 +3,13 @@
  *
  * 默认零副作用：真实 AppID / 后端未配置时 resolve() 立即返回 null，
  * 不调用登录接口、不发请求、不写身份信息，游戏仍是单机本地档。
- * 就绪后在 app.onLaunch 或首页 onShow 调一次 resolve()，再进游戏即可按 userId 隔离存档。
+ *
+ * v1.1 改动：微信登录只换短时 loginTicket（阶段 A），不产生 userId；
+ * userId 由「用户手动输入手机号 + 短信验证码」绑定后产生（阶段 B）。
+ * resolve() 只读已有 session，不会自动登录 —— 登录必须由用户在登录页完成。
  */
 const CFG = require('./app-config.js')
+const AuthClient = require('./auth-client.js')
 
 let provider = null
 let cached = null
@@ -34,32 +38,39 @@ function wxLogin() {
   })
 }
 
-/** code → 后端换统一 userId。AUTH_ENDPOINT 为空或 wx.request 不可用时直接返回 null。 */
-function exchangeCode(code) {
-  return new Promise(res => {
-    if (!CFG.AUTH_ENDPOINT || typeof wx === 'undefined' || typeof wx.request !== 'function') { res(null); return }
-    try {
-      wx.request({
-        url: CFG.AUTH_ENDPOINT,
-        method: 'POST',
-        data: { code, appid: CFG.APPID },
-        success: r => {
-          const j = r && r.data
-          res(j && typeof j.userId === 'string' && j.userId ? j.userId : null)
-        },
-        fail: () => res(null),
-      })
-    } catch (e) { res(null) }
+/** 阶段 A：wx.login code → 后端换短时票据（只记 openid/unionid，不产生 userId）。 */
+function wechatLogin(code) {
+  if (!CFG.isConfigured()) return Promise.resolve(null)
+  return AuthClient.wechatLogin(code, CFG.APPID).then(r => (r.ok && r.data.loginTicket ? r.data.loginTicket : null))
+}
+
+/** 阶段 B1：手动输入手机号 → 发短信验证码。 */
+function sendSms(phone, ticket) {
+  if (!CFG.isConfigured()) return Promise.resolve({ ok: false, code: 'NOT_CONFIGURED' })
+  return AuthClient.sendSms(phone, ticket)
+}
+
+/** 阶段 B2：手机号 + 验证码 → userId，成功后写入同步缓存。 */
+function bindPhone(phone, smsCode, ticket) {
+  if (!CFG.isConfigured()) return Promise.resolve(null)
+  return AuthClient.bind(phone, smsCode, ticket).then(r => {
+    if (!r.ok || !r.data.userId) return null
+    setUserId(r.data.userId)
+    return r.data.userId
   })
 }
 
-/** 解析统一 userId 并写入同步缓存，供存档层读取。 */
+function signOut() {
+  return AuthClient.logout().then(() => { setUserId(null) })
+}
+
+/** 解析已有身份。未配置 / 无 wx.request 时零副作用，直接返回 null。 */
 async function resolve() {
   if (provider) {
     try { cached = await provider.getUserId() } catch (e) { cached = null }
-  } else if (CFG.isConfigured()) {
-    const code = await wxLogin()
-    cached = code ? await exchangeCode(code) : null
+  } else if (CFG.isConfigured() && typeof wx !== 'undefined' && typeof wx.request === 'function') {
+    const s = await AuthClient.session()
+    cached = s.ok && s.data.userId ? s.data.userId : null
   } else {
     cached = null
   }
@@ -68,6 +79,7 @@ async function resolve() {
 }
 
 module.exports = {
-  configureAccount, resolve, setUserId,
+  configureAccount, resolve, setUserId, signOut,
   currentUserIdSync, isAccountEnabled,
+  wxLogin, wechatLogin, sendSms, bindPhone,
 }

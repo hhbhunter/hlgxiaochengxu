@@ -13,5 +13,7 @@
 .start-btn-nec { background: #fff4e6; color: #b26a13; font-weight: 700; border: 1rpx solid #f0d4ac; }
 .start-clear { background: transparent; color: #98a0b0; font-size: 25rpx; margin-top: 12rpx; }
 .start-clear::after { border: none; }
+.start-acct { background: transparent; color: #5b6b8c; font-size: 24rpx; margin-top: 18rpx; }
+.start-acct::after { border: none; }
 .start-foot { margin-top: 60rpx; display: flex; flex-direction: column; align-items: center; }
 .start-foot-line { color: #a8b0c0; font-size: 23rpx; line-height: 1.9; }

@@ -54,6 +54,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 | `audit-flow.mjs` | 可玩性与动线巡检：按真实页面入口逐帧点击（不用 forceEndDay 捷径），覆盖冷启动、导航、楼层、行动、弹窗出口、收工结算、结局、异常入口、存档容错、节拍归属、关键反馈可见性（75 项） |
 | `verify-save-adapter.mjs` | 存档适配器契约：历史键兼容 / 快照轮转与损坏回退 / userId 隔离 / clear 范围 / 注入实现选路 / 默认零副作用（23 项） |
 | `set-appid.mjs --check` | 校验 project.config.json 与 utils/app-config.js 的 AppID 一致、是否具备登录条件（不编造凭据，游客模式不算失败） |
+| `verify-cloud-adapter.mjs` | 云存档契约：默认零副作用 / 两阶段绑定与同手机号同 userId / 同步 adapter 签名 / 预取与老档导入 / flush 的 CAS(rev) / 409 二选一 / clear 与 disable（36 项） |
 
 这些脚本在 Node 端跑，不依赖微信开发者工具。
 
@@ -85,17 +86,17 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
   编排层 `game-engine.js` 与页面层零改动（对应 H5 的 `src/save/adapter.ts`）。
 - 未登录（userId=null）沿用 `hlg_main` / `hlg_snap0..2`，**老档零迁移**；
   登录后按 `u:<userId>:main` / `u:<userId>:snapN` 隔离，`clear` 只删当前账号的 4 个键。
-- 契约为**同步签名**（编排层全同步）：云实现需自行预取并把状态缓存到本地后再注入，
-  离线时自动回退本地兜底；完整冲突策略（双端并发覆盖）属后续排期，本轮未做。
-- 身份由 `utils/account.js` 提供：`app.onLaunch` 调一次 `resolve()`；
-  未配置真实 AppID / 后端时立即返回 null，**不调用 wx.login、不发请求、不写存储**。
+- 契约为**同步签名**（编排层全同步）：云实现 `utils/cloud-adapter.js` 在 `onLaunch` 预取云档 → 写本地缓存 → 注入同步 adapter，页面层零改动；`save()` 同步写缓存 + 3s 去抖异步 flush，离线自动回退本地兜底。
+- **完整冲突策略已落地**（对应《双端存档冲突策略与后端选型定稿 v1.1》）：单档 + 乐观锁 CAS(`rev`) + 409 时首页弹「用云端 / 用本机」二选一 + 离线 dirty，绝不静默覆盖。
+- 身份由 `utils/account.js` 提供两阶段流程：微信 `wx.login` → `loginTicket`（不产生 userId），用户**手动输入手机号 + 短信验证码** → `userId`。`resolve()` 只读已有 session，不会自动登录。
+- 未配置真实 AppID / 后端时 `Cloud.ready()` 立即返回 false，**不调用 wx.login、不发请求、不写存储**；历史键 `hlg_main` / `hlg_snap0..2` 零迁移。
 
 ## 已知边界（本轮 MVP）
 
 - **地图**：采用列表式地点/行动清单，未做 canvas 版 SVG 场景重绘（属评估里的「标准档」）。
 - **3D 人物**：未迁移（900 行原生 WebGL，对玩法零贡献），按评估建议砍掉。
 - **故事节拍**：走内联卡片（`storyBeatView`），与 H5 的平面图内联卡同源。
-- **当前状态**：统一身份与存档适配器的**代码已就绪，后端未接入**——
+- **当前状态**：统一身份 + 云存档 + 冲突策略的**代码已就绪，未联调**——
   `project.config.json` 仍是 `touristappid`（游客 AppID），`AUTH_ENDPOINT` 为空，
   因此不会调用 `wx.login`、不发网络请求，游戏仍是两端各自本地档、**进度不互通**。
   真实凭据用 `node build/set-appid.mjs <真实AppID> <后端session地址>` 一次性写入两处。
