@@ -46,6 +46,15 @@ export {
   STORY_BEATS, beatById, beatFlag, beatStage, beatsAt, storyBeatView, resolveStoryBeat,
 } from '../../huilongguan-repo/src/core/storyBeats'
 
+// 充值积分（规则层，UI 由各端自行实现）
+export { RECHARGE_TIERS, SKILLS, ITEMS, RATE_CAP, SKILL_BONUS_CAP, AP_PER_BUY, AP_BUY_DAILY,
+         effBonus, bonusPay, effDur, effDurMult, dailyOf, recharge, redeem } from '../../huilongguan-repo/src/core/credits'
+
+// 重复节奏 B4：三层分类 + 周目标（规则层）
+export { actionTier, TIER_LABEL, GOAL_GROUPS, GOAL_GROUP_COUNT, weekOf, goalsOfWeek,
+         emptyWeekly, normalizeWeekly, bumpWeeklyProgress, claimWeekly, goalProgress, goalClaimed,
+         WEEKLY_REWARD_CREDIT, WEEKLY_CREDIT_DAILY_CAP } from '../../huilongguan-repo/src/core/weekly'
+
 export { ATTR_NAMES } from '../../huilongguan-repo/src/core/types'
 
 // 出身表来自 config JSON（esbuild 自动内联，小程序无需支持 JSON import）
