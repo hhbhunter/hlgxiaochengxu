@@ -25,6 +25,7 @@ export {
   // 内容与地点
   PLACES, REGIONS, ROAD_ACTS, CHAINS, COMPANIES,
   companyOf, findPlace, findChain, placeUnlocked, isPlaceOpen, hoursText,
+  HOME_STAGE_LV, homeStage,
 } from '../../huilongguan-repo/src/core/content'
 
 export {
