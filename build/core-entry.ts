@@ -55,6 +55,11 @@ export { actionTier, TIER_LABEL, GOAL_GROUPS, GOAL_GROUP_COUNT, weekOf, goalsOfW
          emptyWeekly, normalizeWeekly, bumpWeeklyProgress, claimWeekly, goalProgress, goalClaimed,
          WEEKLY_REWARD_CREDIT, WEEKLY_CREDIT_DAILY_CAP } from '../../huilongguan-repo/src/core/weekly'
 
+// 重复节奏 C 批：副业日闸 + 0AP 回血
+export { SIDE_ORDER_CAP, SIDE_ORDER_GATE_ON, AP_RECOVER_CAP, AP_RECOVER_GATE_ON,
+         AP_RECOVER_ACTIONS, isSideAction, sideGateBlocked, canRecoverAp,
+         emptyRhythmDaily } from '../../huilongguan-repo/src/core/rhythm'
+
 export { ATTR_NAMES } from '../../huilongguan-repo/src/core/types'
 
 // 出身表来自 config JSON（esbuild 自动内联，小程序无需支持 JSON import）
