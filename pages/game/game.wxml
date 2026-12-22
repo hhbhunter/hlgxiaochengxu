@@ -23,6 +23,10 @@
       <text>Lv.{{hud.level}} · {{hud.companyName}}</text>
       <text>心气 {{hud.meaning}} · 状态 {{hud.burnText}}</text>
     </view>
+    <view class="hud-entries row between">
+      <button class="hud-entry" bindtap="onToggleCredit">积分 {{hud.creditText}}</button>
+      <button class="hud-entry" bindtap="onToggleActivity">活动</button>
+    </view>
   </view>
 
   <scroll-view class="game-scroll" scroll-y>
@@ -91,10 +95,16 @@
             </view>
             <text class="act-desc">{{a.desc}}</text>
             <view class="act-foot row between">
-              <text class="act-tag">{{a.durText}}</text>
+              <text class="act-tag">{{a.durText}}{{a.finishText}}</text>
               <text class="act-rate" wx:if="{{a.rateText}}">成功率 {{a.rateText}}</text>
               <text class="act-reason" wx:if="{{!a.ok}}">{{a.reason}}</text>
             </view>
+            <view class="act-extra" wx:if="{{a.distText || a.moneyText || a.effText}}">
+              <text wx:if="{{a.distText}}">{{a.distText}}</text>
+              <text wx:if="{{a.moneyText}}">{{a.moneyText}}</text>
+              <text wx:if="{{a.effText}}">{{a.effText}}</text>
+            </view>
+            <text class="act-warn" wx:if="{{a.warnText}}">{{a.warnText}}</text>
           </view>
         </view>
       </view>
@@ -156,6 +166,134 @@
     <view class="toast-money" wx:if="{{toast.dmText || toast.afterText}}">
       <text class="toast-dm">{{toast.dmText}}</text>
       <text class="toast-after">余额 {{toast.afterText}}</text>
+    </view>
+  </view>
+
+  <!-- ── 积分面板（充值 / 技能 / 道具） ── -->
+  <view class="overlay" wx:if="{{panels.credit}}">
+    <view class="modal-box">
+      <view class="row between">
+        <text class="modal-title">积分 · {{credit.creditText}}</text>
+        <text class="panel-x" bindtap="onClosePanels">✕</text>
+      </view>
+      <view class="panel-tabs">
+        <view class="panel-tab {{credit.tab === 'recharge' ? 'on' : ''}}" data-tab="recharge" bindtap="onCreditTab">充值</view>
+        <view class="panel-tab {{credit.tab === 'skill' ? 'on' : ''}}" data-tab="skill" bindtap="onCreditTab">技能</view>
+        <view class="panel-tab {{credit.tab === 'item' ? 'on' : ''}}" data-tab="item" bindtap="onCreditTab">道具</view>
+      </view>
+      <block wx:if="{{credit.tab === 'recharge'}}">
+        <text class="panel-note">{{credit.rechargeNote}}</text>
+        <view class="tier-row" wx:for="{{credit.tiers}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecharge">
+          <view class="row between">
+            <text class="tier-rmb">{{item.rmbText}}</text>
+            <text class="tier-credit">积分 +{{item.creditText}}{{item.bonusText}}</text>
+          </view>
+          <text class="tier-label">{{item.labelText}}</text>
+        </view>
+        <text class="panel-sub">充值流水（最近 5 笔）</text>
+        <text class="panel-empty" wx:if="{{credit.ledgerEmpty}}">还没有充值记录。</text>
+        <view class="panel-row" wx:for="{{credit.ledger}}" wx:key="k">
+          <text class="panel-desc">{{item.timeText}}</text>
+          <text class="tier-credit">{{item.amountText}}</text>
+        </view>
+      </block>
+      <block wx:elif="{{credit.tab === 'skill'}}">
+        <view class="meter-bar"><view class="meter-fill" style="width:{{credit.bonusBarWidth}}"></view></view>
+        <text class="panel-sub">技能加成额度 {{credit.bonusPaidText}} / {{credit.bonusCapText}}</text>
+        <text class="panel-sub">赚钱技能 · 费率闸：工资 {{credit.wagePct}}% / 副业 {{credit.sidePct}}%（各封顶 {{credit.rateCapPct}}%）</text>
+        <view class="panel-row" wx:for="{{credit.incomeSkills}}" wx:key="id">
+          <view class="panel-txt"><text class="panel-name">{{item.name}}</text><text class="panel-desc">{{item.desc}}</text></view>
+          <view class="panel-btn {{item.disabled ? 'dis' : ''}}" data-id="{{item.id}}" bindtap="onRedeem">{{item.btnText}}</view>
+        </view>
+        <text class="panel-sub">效率技能 · 当前耗时 ×{{credit.durMultText}}（下限 ×0.5，通勤/打卡/叙事不压缩）</text>
+        <view class="panel-row" wx:for="{{credit.timeSkills}}" wx:key="id">
+          <view class="panel-txt"><text class="panel-name">{{item.name}}</text><text class="panel-desc">{{item.desc}}</text></view>
+          <view class="panel-btn {{item.disabled ? 'dis' : ''}}" data-id="{{item.id}}" bindtap="onRedeem">{{item.btnText}}</view>
+        </view>
+      </block>
+      <block wx:else>
+        <text class="panel-sub">AP 补给 · {{credit.apRow.boughtText}}</text>
+        <view class="panel-row">
+          <view class="panel-txt"><text class="panel-name">行动点 +2</text><text class="panel-desc">可直接多做两个行动，不跳天数</text></view>
+          <view class="panel-btn {{credit.apRow.disabled ? 'dis' : ''}}" data-id="ap2" bindtap="onRedeem">{{credit.apRow.btnText}}</view>
+        </view>
+        <text class="panel-sub">虚拟道具 · 纯场景外观，零数值</text>
+        <view class="panel-row" wx:for="{{credit.items}}" wx:key="id">
+          <view class="panel-txt"><text class="panel-name">{{item.name}}</text><text class="panel-desc">{{item.desc}}</text></view>
+          <view class="panel-btn {{item.disabled ? 'dis' : ''}}" data-id="{{item.id}}" bindtap="onRedeem">{{item.btnText}}</view>
+        </view>
+      </block>
+      <text class="panel-redline">{{credit.redline}}</text>
+      <button class="btn-ghost panel-close" bindtap="onClosePanels">关闭</button>
+    </view>
+  </view>
+
+  <!-- ── 活动中心（可做 / 周目标 2 tab） ── -->
+  <view class="overlay" wx:if="{{panels.activity}}">
+    <view class="modal-box">
+      <view class="row between">
+        <text class="modal-title">活动中心 · {{activity.hereCount}} 项可做</text>
+        <text class="panel-x" bindtap="onClosePanels">✕</text>
+      </view>
+      <view class="panel-tabs">
+        <view class="panel-tab {{activity.tab === 'acts' ? 'on' : ''}}" data-tab="acts" bindtap="onActivityTab">可做</view>
+        <view class="panel-tab {{activity.tab === 'weekly' ? 'on' : ''}}" data-tab="weekly" bindtap="onActivityTab">周目标</view>
+      </view>
+      <block wx:if="{{activity.tab === 'acts'}}">
+        <text class="panel-busy" wx:if="{{activity.busy}}">{{activity.busy}}。当前仅可查看，不能执行。</text>
+        <text class="panel-note">只列真实判据结果：当前地点可直接执行，异地只能「前往」，不绕过通勤与打卡。0 AP 风味行动排在前面。</text>
+        <text class="panel-sub">当前地点 · {{activity.hereName}}（{{activity.hereCount}}）</text>
+        <text class="panel-empty" wx:if="{{!activity.hereCards.length}}">此刻此地没有可做的事，换个时段或地点看看。</text>
+        <view class="act {{item.ok ? '' : 'act-off'}}" wx:for="{{activity.hereCards}}" wx:key="k"
+              data-place="{{item.placeId}}" data-interior="{{item.interiorId}}" data-spot="{{item.spotId}}" data-act="{{item.act}}"
+              bindtap="onActHere">
+          <view class="row between"><text class="act-name">{{item.name}}</text><text class="act-ap">{{item.apText}}</text></view>
+          <text class="act-desc">{{item.desc}}</text>
+          <view class="act-foot row between">
+            <text class="act-tag">{{item.durText}}{{item.finishText}}</text>
+            <text class="act-rate" wx:if="{{item.rateText}}">成功率 {{item.rateText}}</text>
+            <text class="act-reason" wx:if="{{!item.ok}}">{{item.reason}}</text>
+          </view>
+          <view class="act-extra" wx:if="{{item.distText || item.moneyText || item.effText}}">
+            <text wx:if="{{item.distText}}">{{item.distText}}</text>
+            <text wx:if="{{item.moneyText}}">{{item.moneyText}}</text>
+            <text wx:if="{{item.effText}}">{{item.effText}}</text>
+          </view>
+          <text class="act-warn" wx:if="{{item.warnText}}">{{item.warnText}}</text>
+        </view>
+        <text class="panel-sub">其他地点可做（{{activity.elsewhereCount}}）</text>
+        <text class="panel-empty" wx:if="{{!activity.elsewhereGroups.length}}">暂无其他地点可做。</text>
+        <view class="act-group" wx:for="{{activity.elsewhereGroups}}" wx:for-item="g" wx:key="k">
+          <view class="panel-sub">{{g.placeName}} <text>{{g.count}}</text></view>
+          <view class="panel-row" wx:for="{{g.rows}}" wx:for-item="a" wx:key="k">
+            <view class="panel-txt"><text class="panel-name">{{a.name}}</text><text class="panel-desc">{{a.metaText}}</text></view>
+            <text class="panel-road" wx:if="{{a.isRoad}}">到街面点位做</text>
+            <view class="panel-btn {{activity.busy ? 'dis' : ''}}" wx:else data-place="{{a.placeId}}" data-interior="{{a.interiorId}}" bindtap="onActGo">前往</view>
+          </view>
+        </view>
+        <view class="panel-fold" bindtap="onToggleLocked">{{activity.showLocked ? '▾' : '▸'}} 锁定 / 已做过（{{activity.lockedCount}}）</view>
+        <block wx:if="{{activity.showLocked}}">
+          <view class="panel-row locked" wx:for="{{activity.lockedRows}}" wx:key="k">
+            <view class="panel-txt"><text class="panel-name">{{item.name}}</text><text class="panel-desc">{{item.metaText}}</text></view>
+            <text class="panel-reason">{{item.reasonText}}</text>
+          </view>
+        </block>
+      </block>
+      <block wx:else>
+        <text class="wg-title">{{activity.weekly.title}}</text>
+        <text class="panel-note">{{activity.weekly.note}}</text>
+        <text class="panel-sub">{{activity.weekly.doneText}}</text>
+        <view class="wg-item {{item.claimed ? 'done' : item.ready ? 'ready' : ''}}" wx:for="{{activity.weekly.goals}}" wx:key="id">
+          <view class="row between"><text class="panel-name">{{item.label}}</text><text class="wg-prog">{{item.progText}}</text></view>
+          <view class="wg-bar"><view class="wg-fill" style="width:{{item.barWidth}}"></view></view>
+          <view class="row between">
+            <text class="wg-reward">{{item.rewardText}}</text>
+            <view class="panel-btn {{item.claimText ? '' : 'dis'}}" wx:if="{{item.claimText}}" data-id="{{item.id}}" bindtap="onClaimWeekly">{{item.claimText}}</view>
+          </view>
+        </view>
+        <text class="panel-note">{{activity.weekly.footNote}}</text>
+      </block>
+      <button class="btn-ghost panel-close" bindtap="onClosePanels">关闭</button>
     </view>
   </view>
 

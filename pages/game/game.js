@@ -7,6 +7,7 @@ Page({
     hud: null, place: null, places: [], roads: [], attrs: [], attrCap: 0,
     beats: [], modal: null, chain: null, toast: null, log: [],
     theme: 'day', canNextSlot: false, placesText: '', hasMultiFloor: false,
+    panels: { credit: false, activity: false }, credit: null, activity: null,
   },
 
   onLoad() {
@@ -42,6 +43,7 @@ Page({
       attrs: vm.attrs, attrCap: vm.attrCap, beats: vm.beats, modal: vm.modal, chain: vm.chain,
       toast: vm.toast, log: vm.log, canNextSlot: vm.canNextSlot,
       placesText: vm.placesText, hasMultiFloor: vm.hasMultiFloor,
+      panels: vm.panels, credit: vm.credit, activity: vm.activity,
     })
     this.scheduleToast(vm.toast)
   },
@@ -146,4 +148,42 @@ Page({
     else if (d.kind === 'narrative') E.resolveNarrativeChoice(Number(d.idx))
   },
   onAckSettlement() { E.acknowledgeSettlement() },
+
+  // ── 积分面板（充值 / 技能 / 道具） ──
+  onToggleCredit() { E.togglePanel('credit') },
+  onCreditTab(e) { E.setCreditTab(e.currentTarget.dataset.tab) },
+  onRecharge(e) { E.doRecharge(e.currentTarget.dataset.id) },
+  onRedeem(e) {
+    const id = e.currentTarget.dataset.id
+    const tab = this.data.credit ? this.data.credit.tab : ''
+    const list = tab === 'skill'
+      ? [...(this.data.credit.incomeSkills || []), ...(this.data.credit.timeSkills || [])]
+      : tab === 'item' ? (this.data.credit.items || []) : []
+    const it = list.find(x => x.id === id)
+    if (it && it.disabled) return
+    E.doRedeem(id)
+  },
+
+  // ── 活动中心（可做 / 周目标） ──
+  onToggleActivity() { E.togglePanel('activity') },
+  onActivityTab(e) { E.setActivityTab(e.currentTarget.dataset.tab) },
+  onToggleLocked() { E.toggleLocked() },
+  onActHere(e) {
+    const d = e.currentTarget.dataset
+    const cards = (this.data.activity && this.data.activity.hereCards) || []
+    const a = cards.find(x => x.act === d.act)
+    if (a && !a.ok) {
+      wx.showToast({ title: a.reason || '现在做不了', icon: 'none', duration: 1800 })
+      return
+    }
+    E.doAction(d.place, d.interior, d.spot, d.act)
+    E.closePanels()
+  },
+  onActGo(e) {
+    const d = e.currentTarget.dataset
+    E.navigate(d.place, d.interior)
+    E.closePanels()
+  },
+  onClaimWeekly(e) { E.claimWeeklyGoal(e.currentTarget.dataset.id) },
+  onClosePanels() { E.closePanels() },
 })

@@ -49,8 +49,9 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 |---|---|
 | `sync-core.mjs` | 打包 + 产物 require 冒烟 + 平台 API 残留检查 |
 | `smoke-engine.mjs` | wx 存储 stub 下跑完整一局：创建流 → 行动 → 事件 → 跨天 → 第 240 天终局 → 存档往返 → 重启清档（22 项） |
-| `verify-vm.mjs` | 遍历 start/create/game/结算/事件/链/节拍/结局 所有状态，检查 VM 无函数、无 undefined（17 项） |
-| `verify-native.mjs` | 原生工程静态自检：JSON 合法性 / pages 与文件对应 / require 路径 / WXML 标签配对 / WXSS 兼容（无 inset、grid、background-image）/ WXML 内平台 API 残留 / bindtap 方法齐全（79 项） |
+| `verify-vm.mjs` | 遍历 start/create/game/积分面板三栏/活动中心两 tab/结算/事件/链/节拍/结局 所有状态，检查 VM 无函数、无 undefined（27 项） |
+| `verify-native.mjs` | 原生工程静态自检：JSON 合法性 / pages 与文件对应 / require 路径 / WXML 标签配对 / WXSS 兼容（无 inset、grid、background-image）/ WXML 内平台 API 残留 / bindtap 方法齐全（115 项） |
+| `verify-p0-ui.mjs` | 体验层对齐端到端：充值 → 技能/道具/AP 兑换 → 活动中心 2 tab 与 C3 排序 → 前往/就地执行/锁定只读 → 周目标领取与日闸 → 阻塞态禁开 → A3 旁白透传 → 行动卡效果预览/完成时刻/上班预警（对齐 H5 ActionCard）→ 积分红线（48 项） |
 | `audit-flow.mjs` | 可玩性与动线巡检：按真实页面入口逐帧点击（不用 forceEndDay 捷径），覆盖冷启动、导航、楼层、行动、弹窗出口、收工结算、结局、异常入口、存档容错、节拍归属、关键反馈可见性（75 项） |
 | `verify-save-adapter.mjs` | 存档适配器契约：历史键兼容 / 快照轮转与损坏回退 / userId 隔离 / clear 范围 / 注入实现选路 / 默认零副作用（23 项） |
 | `set-appid.mjs --check` | 校验 project.config.json 与 utils/app-config.js 的 AppID 一致、是否具备登录条件（不编造凭据，游客模式不算失败） |
@@ -94,6 +95,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 ## 已知边界（本轮 MVP）
 
 - **地图**：采用列表式地点/行动清单，未做 canvas 版 SVG 场景重绘（属评估里的「标准档」）。
+- **活动中心「前往」**：与 H5 同口径，显式换地点（`E.navigate`）不经地图预览态，仍属零成本入口；收口需补目的地位移行动或纳入计费（会改动线，未做）。
 - **3D 人物**：未迁移（900 行原生 WebGL，对玩法零贡献），按评估建议砍掉。
 - **故事节拍**：走内联卡片（`storyBeatView`），与 H5 的平面图内联卡同源。
 - **当前状态**：统一身份 + 云存档 + 冲突策略的**代码已就绪，未联调**——

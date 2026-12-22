@@ -74,6 +74,8 @@
 .act-tag { font-size: 21rpx; color: #98a0b0; }
 .act-rate { font-size: 21rpx; color: #17864a; }
 .act-reason { font-size: 21rpx; color: #d1382f; }
+.act-extra { display: flex; flex-wrap: wrap; gap: 6rpx 16rpx; margin-top: 8rpx; font-size: 21rpx; color: #6b7280; }
+.act-warn { display: block; margin-top: 8rpx; font-size: 21rpx; color: #d1382f; }
 
 /* 街面 */
 .road { background: #fff; border-radius: 16rpx; padding: 20rpx 24rpx; margin-bottom: 16rpx; }
@@ -134,5 +136,54 @@
 .net-down { color: #17864a; font-size: 32rpx; }
 .settle-lines { background: #f7f9fc; border-radius: 12rpx; padding: 20rpx; margin-bottom: 6rpx; }
 .settle-line { display: block; font-size: 23rpx; color: #5b6478; line-height: 1.9; }
+
+/* ── HUD 积分 / 活动入口 ── */
+.hud-entries { margin-top: 20rpx; }
+.hud-entry { margin: 0; padding: 10rpx 26rpx; background: rgba(255,255,255,.08); color: #eef2fb; font-size: 23rpx; border-radius: 22rpx; line-height: 1.5; }
+.hud-entry::after { border: none; }
+.hud-entry:first-child { color: #ffd98a; }
+
+/* ── 通用面板（积分 / 活动中心） ── */
+.panel-x { font-size: 30rpx; color: #98a0b0; padding: 0 8rpx; }
+.panel-tabs { display: flex; border-bottom: 1rpx solid #eef0f5; margin-bottom: 22rpx; }
+.panel-tab { flex: 1; text-align: center; padding: 16rpx 0; font-size: 27rpx; color: #6b7280; border-bottom: 4rpx solid transparent; }
+.panel-tab.on { color: #2f6fed; font-weight: 800; border-bottom-color: #2f6fed; }
+.panel-note { display: block; font-size: 22rpx; color: #8a93a6; line-height: 1.7; margin-bottom: 18rpx; }
+.panel-sub { display: block; font-size: 23rpx; color: #6b7280; font-weight: 700; margin: 22rpx 0 12rpx; }
+.panel-empty { display: block; font-size: 24rpx; color: #a0a6b2; margin: 10rpx 0 18rpx; }
+.panel-redline { display: block; font-size: 22rpx; color: #d1382f; line-height: 1.7; background: #fdf3f2; border-radius: 12rpx; padding: 16rpx 20rpx; margin: 24rpx 0 14rpx; }
+.panel-busy { display: block; font-size: 23rpx; color: #b26a12; background: #fff6e6; border-radius: 12rpx; padding: 14rpx 18rpx; margin-bottom: 14rpx; }
+.panel-close { width: 100%; margin-top: 10rpx; }
+
+/* 充值档 */
+.tier-row { background: #f4f7fd; border: 1rpx solid #dce6f8; border-radius: 14rpx; padding: 20rpx 24rpx; margin-bottom: 14rpx; }
+.tier-rmb { font-size: 32rpx; font-weight: 800; color: #1f2329; }
+.tier-credit { font-size: 24rpx; color: #2f6fed; font-weight: 700; }
+.tier-label { display: block; font-size: 21rpx; color: #98a0b0; margin-top: 6rpx; }
+
+/* 兑换行 */
+.meter-bar { height: 14rpx; background: #e9edf5; border-radius: 8rpx; overflow: hidden; }
+.meter-fill { height: 100%; background: #2f6fed; }
+.panel-row { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 0; border-bottom: 1rpx solid #f0f2f6; }
+.panel-row.locked { opacity: .62; }
+.panel-txt { flex: 1; padding-right: 20rpx; }
+.panel-name { display: block; font-size: 27rpx; font-weight: 700; color: #1f2329; }
+.panel-desc { display: block; font-size: 22rpx; color: #8a93a6; line-height: 1.6; margin-top: 4rpx; }
+.panel-btn { padding: 10rpx 22rpx; background: #2f6fed; color: #fff; font-size: 23rpx; border-radius: 18rpx; font-weight: 700; flex-shrink: 0; }
+.panel-btn.dis { background: #e2e6ee; color: #a3abbb; }
+.panel-road, .panel-reason { font-size: 21rpx; color: #98a0b0; flex-shrink: 0; max-width: 46%; text-align: right; }
+.panel-reason { color: #d1382f; }
+.panel-fold { text-align: center; font-size: 24rpx; color: #6b7280; padding: 20rpx 0 10rpx; }
+.act-group { margin-bottom: 14rpx; }
+
+/* 周目标 */
+.wg-title { display: block; font-size: 30rpx; font-weight: 800; color: #1f2329; margin-bottom: 12rpx; }
+.wg-item { background: #f7f9fc; border-radius: 14rpx; padding: 20rpx 22rpx; margin-bottom: 14rpx; }
+.wg-item.ready { background: #eaf7ef; }
+.wg-item.done { opacity: .65; }
+.wg-prog { font-size: 24rpx; color: #2f6fed; font-weight: 700; }
+.wg-bar { height: 10rpx; background: #e4e9f2; border-radius: 6rpx; overflow: hidden; margin: 14rpx 0; }
+.wg-fill { height: 100%; background: #2f6fed; }
+.wg-reward { font-size: 22rpx; color: #6b7280; }
 
 .loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; color: #8a93a6; font-size: 27rpx; }

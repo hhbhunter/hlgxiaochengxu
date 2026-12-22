@@ -99,10 +99,16 @@ let draft = null
 let log = []
 let lastResult = null
 let listeners = []
+// 纯 UI 面板态（与 H5 zustand 的 creditOpen/activityOpen 对齐，不落盘、不进 GameState）
+let panels = { credit: false, activity: false }
+let creditTab = 'recharge'
+let activityTab = 'acts'
+let showLocked = false
 
 function subscribe(fn) { listeners.push(fn); return () => { listeners = listeners.filter(x => x !== fn) } }
 function emit() {
-  const vm = buildVM({ state, screen, draft, log, lastResult, core: C })
+  const vm = buildVM({ state, screen, draft, log, lastResult, core: C,
+                       panels, creditTab, activityTab, showLocked })
   listeners.forEach(fn => fn(vm))
 }
 
@@ -288,14 +294,67 @@ function acknowledgeSettlement() { if (state) commit({ ...state, lastSettlement:
 function toast(text, note) { commit(null, { result: { text, note }, save: false }) }
 function continueGame() { if (state) commit(null, { screen: 'game', save: false }) }
 function gotoScreen(sc) { commit(null, { screen: sc, save: false }) }
-function restart() { clearSave(); state = null; log = []; lastResult = null; commit(null, { screen: 'start', save: false, clearLog: true }) }
+function restart() {
+  clearSave(); state = null; log = []; lastResult = null
+  panels = { credit: false, activity: false }; creditTab = 'recharge'; activityTab = 'acts'; showLocked = false
+  commit(null, { screen: 'start', save: false, clearLog: true })
+}
+
+// ── 积分与活动中心（与 H5 gameStore / ActivityPanel / CreditPanel 同口径） ──
+function togglePanel(kind, v) {
+  const next = v === undefined ? !panels[kind] : !!v
+  if (kind === 'activity' && next && state) {
+    const busy = C.activityBusyLabel(state)
+    if (busy) { toast(busy, '当前仅可查看，不能执行。'); return }
+    activityTab = 'acts'; showLocked = false
+  }
+  if (kind === 'credit' && next) creditTab = 'recharge'
+  panels = { ...panels, [kind]: next }
+  commit(null, { save: false })
+}
+function closePanels() {
+  if (!panels.credit && !panels.activity) return
+  panels = { credit: false, activity: false }
+  commit(null, { save: false })
+}
+function setCreditTab(tab) { creditTab = tab; commit(null, { save: false }) }
+function setActivityTab(tab) { activityTab = tab; commit(null, { save: false }) }
+function toggleLocked() { showLocked = !showLocked; commit(null, { save: false }) }
+
+/** 模拟充值：纯函数发分 + 落盘；只改 credit/creditLedger，绝不触碰天数/分支/结局 */
+function doRecharge(tierId) {
+  const s = state
+  if (!s) return
+  const r = C.recharge(s, tierId)
+  if (!r.ok) { toast(r.msg); return }
+  commit(r.state, { result: { text: r.msg } })
+}
+/** 兑换 AP / 技能 / 道具：规则全在 credits.ts */
+function doRedeem(itemId) {
+  const s = state
+  if (!s) return
+  const r = C.redeem(s, itemId)
+  if (!r.ok) { toast(r.msg); return }
+  commit(r.state, { result: { text: r.msg } })
+}
+/** 领取周目标：纯函数给积分 + 落盘；失败只提示，不改状态 */
+function claimWeeklyGoal(goalId) {
+  const s = state
+  if (!s) return
+  const r = C.claimWeekly(s, goalId)
+  if (!r.ok) { toast(r.msg); return }
+  commit(r.state, { result: { text: r.msg } })
+}
 
 module.exports = {
   init, hasSave, canContinue, subscribe,
-  getVM: () => buildVM({ state, screen, draft, log, lastResult, core: C }),
+  getVM: () => buildVM({ state, screen, draft, log, lastResult, core: C,
+                         panels, creditTab, activityTab, showLocked }),
   startCreate, setName, setGender, rollOrigin, adjAttr, confirmCreate,
   doAction, doRoadAct, resolveEventChoice, resolveNarrativeChoice, resolveStoryBeatChoice,
   chainStep, chainExit, advanceSlot, forceEndDay, allocPoint, navigate,
   dismissResult, acknowledgeSettlement, continueGame, gotoScreen, restart,
+  togglePanel, closePanels, setCreditTab, setActivityTab, toggleLocked,
+  doRecharge, doRedeem, claimWeeklyGoal,
   getState: () => state,
 }

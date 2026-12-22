@@ -22,9 +22,34 @@ const ENDINGS = {
   burnout:  { title: '身体先按了暂停', sub: '第 240 天之前，你先撑不住了。',          tone: 'dark' },
 }
 
-/** 把一个行动派生成卡片数据（含可用性与锁定原因） */
+/** 把一个行动派生成卡片数据（含可用性与锁定原因、效果预览/时间策略）
+ *  对齐 H5 parts.tsx ActionCard：完成时刻、距离交通、即时花费、成功/失败效果、上班预警。 */
 function actCard(core, s, act, place, interior) {
   const av = core.actionAvailability(s, act, place, interior)
+  // 时间策略信息：做完的时刻，以及「做完就赶不上 9:00 上班」的预警
+  const dur = core.actionDur(act)
+  const finishAt = core.minToHHMM(s.clock + dur)
+  const missWork = act.kind !== 'sleep' && !s.checkedInToday && s.company !== 'none'
+    && s.clock <= core.WORK_START_MIN && s.clock + dur > core.WORK_START_MIN
+
+  const effDesc = []
+  const e = act.success
+  if (e) {
+    // 副业单的金额由等级表决定（side_income × 权重），不显示内容层的常数
+    const money = act.sideOk !== undefined ? core.sidePay(s.level, act.sideOk) : e.money
+    if (money) effDesc.push(`${money > 0 ? '+' : '−'}¥${Math.abs(money)}`)
+    if (e.exp) effDesc.push(`EXP+${Math.round(e.exp * core.levelScale(s.level))}`)
+    if (e.burn) effDesc.push(`燃尽${e.burn > 0 ? '+' : ''}${e.burn}`)
+    if (e.sleep) effDesc.push(`睡眠债${e.sleep > 0 ? '+' : ''}${e.sleep}`)
+    if (e.meaning) effDesc.push('意义感+1')
+    if (e.rep) effDesc.push(`口碑${e.rep > 0 ? '+' : ''}${e.rep}`)
+    if (e.relWang) effDesc.push(`王姐${e.relWang > 0 ? '+' : ''}${e.relWang}`)
+    if (e.cooked) effDesc.push('解决今日吃饭')
+  }
+  // 判定失败的金额惩罚也要露出来（与 H5 地图卡「失败 −¥4」对齐）
+  const fm = act.fail && act.fail.money
+  if (fm) effDesc.push(`失败${fm > 0 ? '+' : '−'}¥${Math.abs(fm)}`)
+
   return {
     id: act.id,
     name: act.name,
@@ -32,6 +57,11 @@ function actCard(core, s, act, place, interior) {
     ap: act.ap,
     apText: act.ap > 0 ? `AP ${act.ap}` : '免费',
     durText: core.durLabel(act),
+    finishText: act.kind === 'sleep' ? '' : ` · 完成 ${finishAt}`,
+    distText: act.distM !== undefined ? `${core.modeLabel(act.travelMode)} ${core.distLabel(act.distM)}` : '',
+    moneyText: act.money !== undefined ? `${act.money > 0 ? '+' : '−'}¥${Math.abs(act.money)}` : '',
+    effText: effDesc.join(' · '),
+    warnText: missWork ? '⚠ 做完就过 9:00 上班点了' : '',
     ok: av.ok,
     reason: av.reason || '',
     isChain: act.kind === 'chain',
@@ -122,8 +152,147 @@ function buildBeats(core, s, place, interior) {
     }))
 }
 
+/** 积分面板三栏视图（对齐 H5 CreditPanel v2.1：充值 / 技能 / 道具） */
+function buildCreditView(core, s, tab) {
+  const credit = s.credit ?? 0
+  const skills = s.skills ?? []
+  const flags = s.sceneFlags ?? []
+  const ledger = s.creditLedger ?? []
+  const bonusPaid = s.skillBonusPaid ?? 0
+  const daily = core.dailyOf(s)
+  const { wage, side } = core.effBonus(s)
+  const durMult = core.effDurMult(s)
+  const skillRow = sk => {
+    const owned = skills.includes(sk.id)
+    const locked = !!sk.minLv && s.level < sk.minLv
+    return {
+      id: sk.id, name: sk.name, desc: sk.desc,
+      disabled: owned || locked || credit < sk.price,
+      btnText: owned ? '已学' : locked ? `Lv.${sk.minLv}` : `${sk.price} 分`,
+    }
+  }
+  const incomeSkills = Object.values(core.SKILLS).filter(x => x.group === 'income').map(skillRow)
+  const timeSkills = Object.values(core.SKILLS).filter(x => x.group === 'time').map(skillRow)
+  return {
+    tab,
+    creditText: credit.toLocaleString('en-US'),
+    rechargeNote: '模拟充值 · 正式版由支付服务端发货。当前纯本地发分，改存档即可刷分，请勿当作安全能力。',
+    tiers: core.RECHARGE_TIERS.map(t => ({
+      id: t.id, rmbText: `¥${t.rmb}`, labelText: `${t.label}档`,
+      creditText: (t.credit + t.bonus).toLocaleString('en-US'),
+      bonusText: t.bonus ? `（含赠 ${t.bonus}）` : '',
+    })),
+    ledgerEmpty: ledger.length === 0,
+    ledger: [...ledger].reverse().slice(0, 5).map((r, i) => ({
+      k: i, timeText: new Date(r.ts).toLocaleString('zh-CN'), amountText: `+${r.amount}`,
+    })),
+    bonusPaidText: bonusPaid.toLocaleString('en-US'),
+    bonusCapText: core.SKILL_BONUS_CAP.toLocaleString('en-US'),
+    bonusBarWidth: Math.min(100, bonusPaid / core.SKILL_BONUS_CAP * 100) + '%',
+    wagePct: Math.round(wage * 100),
+    sidePct: Math.round(side * 100),
+    rateCapPct: Math.round(core.RATE_CAP * 100),
+    durMultText: String(durMult),
+    incomeSkills, timeSkills,
+    apRow: {
+      boughtText: `今日 ${daily.apBought}/${core.AP_BUY_DAILY} 次（当前 ${s.ap}/8）`,
+      disabled: s.ap >= 8 || daily.apBought >= core.AP_BUY_DAILY || credit < 10,
+      btnText: '10 分',
+    },
+    items: Object.values(core.ITEMS).map(it => ({
+      id: it.id, name: it.name, desc: it.desc,
+      disabled: flags.includes(it.flag) || credit < it.price,
+      btnText: flags.includes(it.flag) ? '已拥有' : `${it.price} 分`,
+    })),
+    redline: '积分不能跳天数、买分支、买结局。240 天一天不少，第 210 天分歧与事件照常发生。',
+  }
+}
+
+/** 活动中心 2 tab 视图（对齐 H5 ActivityPanel 收窄版：可做 / 周目标） */
+function buildActivityView(core, s, tab, showLocked) {
+  const acts = core.collectActivities(s)
+  const here = acts.filter(a => a.state === 'here')
+  const elsewhere = acts.filter(a => a.state === 'ok')
+  const locked = acts.filter(a => a.state === 'blocked' || a.state === 'done')
+  const busy = core.activityBusyLabel(s) || ''
+  const place = core.findPlace(s.place)
+
+  // 当前地点：复用与清单同一套 actCard 派生，保持 C3 顺序
+  const hereCards = here.map(a => {
+    const p = core.findPlace(a.placeId)
+    const it = p.interiors.find(i => i.id === a.interiorId)
+    return {
+      ...actCard(core, s, a.action, p, it),
+      k: a.key, placeId: a.placeId, interiorId: a.interiorId || '', spotId: a.spotId || '', act: a.id,
+    }
+  })
+
+  // 异地可做按地点分组，组内保持 C3（0 AP 优先）顺序
+  const groups = new Map()
+  for (const a of elsewhere) {
+    if (!groups.has(a.placeName)) groups.set(a.placeName, [])
+    groups.get(a.placeName).push({
+      k: a.key, name: a.name,
+      metaText: `${a.ap === 0 ? '不花 AP' : `AP ${a.ap}`} · ${a.dur} 分 · ${a.desc}`,
+      isRoad: a.isRoad, placeId: a.placeId, interiorId: a.interiorId || '',
+    })
+  }
+  const elsewhereGroups = [...groups.entries()].map(([placeName, rows]) => ({
+    k: placeName, placeName, count: rows.length, rows,
+  }))
+
+  // 周目标（对齐 H5 WeeklyGoalsView）
+  const week = core.weekOf(s.day)
+  const goals = core.goalsOfWeek(s.day)
+  const w = core.normalizeWeekly(s)
+  const todayEarned = w.creditDay === s.day ? w.creditToday : 0
+  const dayIntoWeek = (s.day - 1) % 7 + 1
+  const doneCount = goals.filter(g => core.goalClaimed(s, g)).length
+  const weeklyGoals = goals.map(g => {
+    const cur = core.goalProgress(s, g)
+    const claimed = core.goalClaimed(s, g)
+    const ready = cur >= g.need && !claimed
+    const capped = core.WEEKLY_REWARD_CREDIT && todayEarned + g.reward > core.WEEKLY_CREDIT_DAILY_CAP
+    return {
+      id: g.id, label: g.label,
+      progText: `${Math.min(cur, g.need)}/${g.need}`,
+      barWidth: Math.min(100, cur / g.need * 100) + '%',
+      claimed, ready, capped,
+      rewardText: core.WEEKLY_REWARD_CREDIT ? `积分 +${g.reward}${capped ? ' · 今日已封顶' : ''}` : '成就达成',
+      claimText: ready && !capped ? '领取' : ready && capped ? '明日再来' : '',
+    }
+  })
+
+  return {
+    tab,
+    hereCount: here.length,
+    elsewhereCount: elsewhere.length,
+    lockedCount: locked.length,
+    showLocked,
+    busy,
+    hereName: place.name,
+    hereCards,
+    elsewhereGroups,
+    lockedRows: locked.map(a => ({
+      k: a.key, name: a.name,
+      metaText: `${a.placeName} · ${a.ap === 0 ? '不花 AP' : `AP ${a.ap}`}`,
+      reasonText: (a.state === 'done' ? '已完成 · ' : '🔒 ') + (a.reason || ''),
+    })),
+    weekly: {
+      title: `周目标 · 第 ${week + 1} 周（本周第 ${dayIntoWeek} 天）`,
+      note: `每周 3 个轻量目标，让重复有点节奏。完成只给积分，不给现金、不回 AP、也不能跳过游玩——积分用途还是在「积分」面板里。${core.WEEKLY_REWARD_CREDIT
+        ? `每日最多领 ${core.WEEKLY_CREDIT_DAILY_CAP} 分（今日已领 ${todayEarned}）。`
+        : '当前为成就模式，不发放积分。'}`,
+      doneText: `本周已完成 ${doneCount}/${goals.length}`,
+      footNote: '目标每周轮换，共 4 组、28 天一轮回。跨周进度自动清零。',
+      goals: weeklyGoals,
+    },
+  }
+}
+
 module.exports = function buildVM(ctx) {
-  const { state: s, screen, draft, log, lastResult, core } = ctx
+  const { state: s, screen, draft, log, lastResult, core,
+          panels, creditTab, activityTab, showLocked } = ctx
   const vm = {
     screen,
     hasSave: !!s,
@@ -201,6 +370,8 @@ module.exports = function buildVM(ctx) {
     ap: s.ap, apMax: core.AP_MAX,
     apPips: Array.from({ length: core.AP_MAX }, (_, i) => ({ k: i, on: i < s.ap })),
     moneyText: yuan(s.money),
+    credit: s.credit ?? 0,
+    creditText: (s.credit ?? 0).toLocaleString('en-US'),
     // 存款透支在数值上允许，但必须让玩家看见（否则一路负到底毫无提示）
     debtText: s.money < 0 ? `已透支 ${yuan(-s.money)}` : '',
     level: s.level,
@@ -292,5 +463,13 @@ module.exports = function buildVM(ctx) {
 
   // ── 时段推进按钮 ──
   vm.canNextSlot = s.slot < 5 && !s.chainState && !s.pendingEvent && !s.pendingNarrative && !s.lastSettlement
+
+  // ── 积分 / 活动中心面板（链演出或阻塞弹窗时强制隐藏，避免遮罩叠加） ──
+  const blocked = !!(chain || modal)
+  const p = panels || { credit: false, activity: false }
+  vm.panels = { credit: !blocked && !!p.credit, activity: !blocked && !!p.activity }
+  vm.credit = vm.panels.credit ? buildCreditView(core, s, creditTab || 'recharge') : null
+  vm.activity = vm.panels.activity
+    ? buildActivityView(core, s, activityTab || 'acts', !!showLocked) : null
   return vm
 }

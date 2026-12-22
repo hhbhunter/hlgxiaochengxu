@@ -58,6 +58,33 @@ ok('game 关键字段齐', !!vm.hud && !!vm.place && vm.places.length > 0 && !!v
 ok('行动卡片无函数', vm.place.interiors.every(it => it.spots.every(sp => sp.actions.every(a => typeof a.ok === 'boolean' && typeof a.name === 'string'))))
 ok('地点文本已预计算', typeof vm.placesText === 'string' && typeof vm.hasMultiFloor === 'boolean')
 
+// 状态 3b：积分面板三栏 + 活动中心两 tab（含锁定折叠）
+{
+  const apOf = a => (a.apText === '免费' ? 0 : Number(a.apText.replace('AP ', '')))
+  for (const tab of ['recharge', 'skill', 'item']) {
+    E.togglePanel('credit', true); E.setCreditTab(tab)
+    issues = scan(vm)
+    ok(`积分面板 ${tab} VM 无泄漏`, issues.length === 0, issues.slice(0, 4).join(' | '))
+  }
+  ok('积分面板 HUD 与档位齐', typeof vm.hud.creditText === 'string' && !!vm.credit
+     && vm.credit.tiers.length === 4 && vm.credit.incomeSkills.length > 0 && vm.credit.items.length > 0)
+  E.closePanels()
+  E.togglePanel('activity', true)
+  issues = scan(vm)
+  ok('活动中心 可做 VM 无泄漏', issues.length === 0, issues.slice(0, 4).join(' | '))
+  ok('活动中心 可做项按 C3 排序（0AP 在前）',
+     vm.activity.hereCards.every((a, i, arr) => i === 0 || apOf(arr[i - 1]) <= apOf(a)))
+  E.toggleLocked()
+  issues = scan(vm)
+  ok('活动中心 锁定折叠 VM 无泄漏', issues.length === 0, issues.slice(0, 4).join(' | '))
+  E.setActivityTab('weekly')
+  issues = scan(vm)
+  ok('活动中心 周目标 VM 无泄漏', issues.length === 0, issues.slice(0, 4).join(' | '))
+  ok('周目标 3 个目标卡', vm.activity.weekly.goals.length === 3)
+  E.closePanels()
+  ok('关闭后面板视图清空', !vm.panels.credit && !vm.panels.activity && vm.credit === null && vm.activity === null)
+}
+
 // 状态 4：触发事件弹窗（造一个 pendingEvent 态）
 {
   const s = E.getState()
@@ -83,6 +110,14 @@ while (!E.getState().ending && guard++ < 1500) {
     continue
   }
   if (v.toast) { E.dismissResult(); continue }
+  // 周期性打开活动中心：覆盖不同天数/地点/等级下的 86 条派生，检查无函数/undefined 泄漏
+  if (guard % 97 === 0 && !v.chain && !v.modal) {
+    E.togglePanel('activity', true)
+    const pi = scan(vm)
+    if (pi.length) ok(`长跑第 ${guard} 步活动中心 VM 无泄漏`, false, pi.slice(0, 4).join(' | '))
+    E.closePanels()
+    continue
+  }
   if (v.beats && v.beats.length) sawBeat = true
   // 每 12 次做一个可用行动，制造链/节拍机会
   if (guard % 12 === 0) {

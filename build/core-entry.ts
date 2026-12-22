@@ -32,14 +32,17 @@ export {
   // 公式与时钟
   SLOTS, SLOT_HOURS, AP_MAX, SLOT_START_MIN, DEFAULT_DUR,
   WORK_START_MIN, LATE_WAGE_MULT,
-  minToHHMM, actionDur, durLabel, actionRate, slotFromClock,
+  minToHHMM, actionDur, durLabel, distLabel, modeLabel, actionRate, slotFromClock,
   effAttr, effAttrs, attrCapOfLevel, rollCheck,
 } from '../../huilongguan-repo/src/core/formulas'
 
-export { levelRow, expToNext, attrPointsTotal } from '../../huilongguan-repo/src/core/levels'
+export { levelRow, expToNext, attrPointsTotal, levelScale, sidePay } from '../../huilongguan-repo/src/core/levels'
 
 // 行动可执行性（唯一判据，H5 与小程序共用，避免多端判定分叉）
 export { actionAvailability, blockedActs } from '../../huilongguan-repo/src/core/availability'
+
+// 活动中心纯查询层（目录派生，零规则改动；与 H5 共用 C3 排序与四态判据）
+export { collectActivities, activityBusyLabel } from '../../huilongguan-repo/src/core/activities'
 
 export { EVENTS, EVENT_DAYS, eventById, pickEventForDay } from '../../huilongguan-repo/src/core/events'
 export { NARRATIVES, narrativeById } from '../../huilongguan-repo/src/core/narratives'
