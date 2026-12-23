@@ -195,5 +195,36 @@ console.log('\n=== F 行动卡效果预览 / 时间策略（对齐 H5 ActionCard
   ok('效果预览为纯展示，不碰天数/分支/结局', redlineFields() === baseline)
 }
 
+console.log('\n=== G P0 UI 收尾：遮罩关闭 / 重开 tab / 两列充值档 ===')
+{
+  const fs = require('node:fs')
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/game/game.wxml'), 'utf8')
+  const wxss = fs.readFileSync(path.join(ROOT, 'pages/game/game.wxss'), 'utf8')
+  const layers = [...wxml.matchAll(/<view class="overlay"[^>]*>/g)].map(m => m[0])
+  ok('4 层遮罩中仅积分/活动两层绑定点遮罩关闭', layers.length === 4
+    && layers.filter(t => t.includes('bindtap="onClosePanels"')).length === 2, `${layers.length} 层`)
+  ok('积分/活动弹层 catchtap 阻止内部点击冒泡', (wxml.match(/catchtap="onMaskStop"/g) || []).length === 2)
+  ok('充值档两列容器与 flex-wrap 排布（WXSS 无 grid）', wxml.includes('class="tier-grid"')
+    && /\.tier-grid\s*\{[^}]*flex-wrap:\s*wrap/.test(wxss)
+    && /\.tier-row\s*\{[^}]*width:\s*calc\(50%/.test(wxss))
+
+  E.dismissResult()
+  E.closePanels()
+  E.togglePanel('credit', true)
+  E.setCreditTab('skill')
+  E.closePanels()
+  E.togglePanel('credit', true)
+  ok('积分面板重开保留上次「技能」tab', vm.panels.credit && vm.credit.tab === 'skill')
+  E.closePanels()
+  ok('关面板为纯展示，不碰天数/分支/结局', redlineFields() === baseline)
+
+  E.togglePanel('activity', true)
+  E.setActivityTab('weekly')
+  E.closePanels()
+  E.togglePanel('activity', true)
+  ok('活动面板重开重置「可做」tab', vm.panels.activity && vm.activity.tab === 'acts')
+  E.closePanels()
+}
+
 console.log(`\n[verify-p0-ui] ${pass} passed, ${fail} failed`)
 if (fail) process.exit(1)

@@ -50,8 +50,8 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 | `sync-core.mjs` | 打包 + 产物 require 冒烟 + 平台 API 残留检查 |
 | `smoke-engine.mjs` | wx 存储 stub 下跑完整一局：创建流 → 行动 → 事件 → 跨天 → 第 240 天终局 → 存档往返 → 重启清档（22 项） |
 | `verify-vm.mjs` | 遍历 start/create/game/积分面板三栏/活动中心两 tab/结算/事件/链/节拍/结局 所有状态，检查 VM 无函数、无 undefined（27 项） |
-| `verify-native.mjs` | 原生工程静态自检：JSON 合法性 / pages 与文件对应 / require 路径 / WXML 标签配对 / WXSS 兼容（无 inset、grid、background-image）/ WXML 内平台 API 残留 / bindtap 方法齐全（115 项） |
-| `verify-p0-ui.mjs` | 体验层对齐端到端：充值 → 技能/道具/AP 兑换 → 活动中心 2 tab 与 C3 排序 → 前往/就地执行/锁定只读 → 周目标领取与日闸 → 阻塞态禁开 → A3 旁白透传 → 行动卡效果预览/完成时刻/上班预警（对齐 H5 ActionCard）→ 积分红线（48 项） |
+| `verify-native.mjs` | 原生工程静态自检：JSON 合法性 / pages 与文件对应 / require 路径 / WXML 标签配对 / WXSS 兼容（无 inset、grid、background-image）/ WXML 内平台 API 残留 / bindtap、catchtap 方法齐全（115 项） |
+| `verify-p0-ui.mjs` | 体验层对齐端到端：充值 → 技能/道具/AP 兑换 → 活动中心 2 tab 与 C3 排序 → 前往/就地执行/锁定只读 → 周目标领取与日闸 → 阻塞态禁开 → A3 旁白透传 → 行动卡效果预览/完成时刻/上班预警（对齐 H5 ActionCard）→ 点遮罩关闭 / 积分面板重开保留 tab / 两列充值档 → 积分红线（54 项） |
 | `audit-flow.mjs` | 可玩性与动线巡检：按真实页面入口逐帧点击（不用 forceEndDay 捷径），覆盖冷启动、导航、楼层、行动、弹窗出口、收工结算、结局、异常入口、存档容错、节拍归属、关键反馈可见性（75 项） |
 | `verify-save-adapter.mjs` | 存档适配器契约：历史键兼容 / 快照轮转与损坏回退 / userId 隔离 / clear 范围 / 注入实现选路 / 默认零副作用（23 项） |
 | `set-appid.mjs --check` | 校验 project.config.json 与 utils/app-config.js 的 AppID 一致、是否具备登录条件（不编造凭据，游客模式不算失败） |

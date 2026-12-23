@@ -186,4 +186,6 @@ Page({
   },
   onClaimWeekly(e) { E.claimWeeklyGoal(e.currentTarget.dataset.id) },
   onClosePanels() { E.closePanels() },
+  // 弹层内部点击阻止冒泡到遮罩，避免误关（chain / 事件 / 结算弹层不绑遮罩关闭）
+  onMaskStop() {},
 })

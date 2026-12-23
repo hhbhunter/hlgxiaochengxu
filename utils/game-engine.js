@@ -308,7 +308,7 @@ function togglePanel(kind, v) {
     if (busy) { toast(busy, '当前仅可查看，不能执行。'); return }
     activityTab = 'acts'; showLocked = false
   }
-  if (kind === 'credit' && next) creditTab = 'recharge'
+  // 积分面板重开保留上次 tab（与 H5 CreditPanel 一致）；活动面板每次打开重置「可做」
   panels = { ...panels, [kind]: next }
   commit(null, { save: false })
 }

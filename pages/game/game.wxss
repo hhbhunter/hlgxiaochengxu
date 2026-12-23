@@ -155,11 +155,13 @@
 .panel-busy { display: block; font-size: 23rpx; color: #b26a12; background: #fff6e6; border-radius: 12rpx; padding: 14rpx 18rpx; margin-bottom: 14rpx; }
 .panel-close { width: 100%; margin-top: 10rpx; }
 
-/* 充值档 */
-.tier-row { background: #f4f7fd; border: 1rpx solid #dce6f8; border-radius: 14rpx; padding: 20rpx 24rpx; margin-bottom: 14rpx; }
-.tier-rmb { font-size: 32rpx; font-weight: 800; color: #1f2329; }
-.tier-credit { font-size: 24rpx; color: #2f6fed; font-weight: 700; }
-.tier-label { display: block; font-size: 21rpx; color: #98a0b0; margin-top: 6rpx; }
+/* 充值档：两列卡片，对齐 H5 .credit-tiers（WXSS 无 grid，用 flex-wrap） */
+.tier-grid { display: flex; flex-wrap: wrap; margin: 0 -8rpx; }
+.tier-row { width: calc(50% - 16rpx); margin: 0 8rpx 16rpx; box-sizing: border-box; background: #f4f7fd; border: 1rpx solid #dce6f8; border-radius: 14rpx; padding: 18rpx 20rpx; display: flex; flex-direction: column; align-items: flex-start; }
+.tier-rmb { font-size: 34rpx; font-weight: 800; color: #d1382f; }
+.tier-credit { font-size: 23rpx; color: #2f6fed; font-weight: 700; }
+.tier-row .tier-credit { margin-top: 6rpx; }
+.tier-label { display: block; font-size: 20rpx; color: #98a0b0; margin-top: 4rpx; }
 
 /* 兑换行 */
 .meter-bar { height: 14rpx; background: #e9edf5; border-radius: 8rpx; overflow: hidden; }

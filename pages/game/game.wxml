@@ -170,8 +170,8 @@
   </view>
 
   <!-- ── 积分面板（充值 / 技能 / 道具） ── -->
-  <view class="overlay" wx:if="{{panels.credit}}">
-    <view class="modal-box">
+  <view class="overlay" wx:if="{{panels.credit}}" bindtap="onClosePanels">
+    <view class="modal-box" catchtap="onMaskStop">
       <view class="row between">
         <text class="modal-title">积分 · {{credit.creditText}}</text>
         <text class="panel-x" bindtap="onClosePanels">✕</text>
@@ -183,12 +183,12 @@
       </view>
       <block wx:if="{{credit.tab === 'recharge'}}">
         <text class="panel-note">{{credit.rechargeNote}}</text>
-        <view class="tier-row" wx:for="{{credit.tiers}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecharge">
-          <view class="row between">
+        <view class="tier-grid">
+          <view class="tier-row" wx:for="{{credit.tiers}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecharge">
             <text class="tier-rmb">{{item.rmbText}}</text>
             <text class="tier-credit">积分 +{{item.creditText}}{{item.bonusText}}</text>
+            <text class="tier-label">{{item.labelText}}</text>
           </view>
-          <text class="tier-label">{{item.labelText}}</text>
         </view>
         <text class="panel-sub">充值流水（最近 5 笔）</text>
         <text class="panel-empty" wx:if="{{credit.ledgerEmpty}}">还没有充值记录。</text>
@@ -229,8 +229,8 @@
   </view>
 
   <!-- ── 活动中心（可做 / 周目标 2 tab） ── -->
-  <view class="overlay" wx:if="{{panels.activity}}">
-    <view class="modal-box">
+  <view class="overlay" wx:if="{{panels.activity}}" bindtap="onClosePanels">
+    <view class="modal-box" catchtap="onMaskStop">
       <view class="row between">
         <text class="modal-title">活动中心 · {{activity.hereCount}} 项可做</text>
         <text class="panel-x" bindtap="onClosePanels">✕</text>

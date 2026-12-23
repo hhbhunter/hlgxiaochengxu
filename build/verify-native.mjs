@@ -88,10 +88,10 @@ for (const jf of jsFiles.filter(f => !f.includes('core/game-core'))) {
   ok(`${path.relative(ROOT, jf)} 无浏览器 API`, !/\bdocument\.|\bwindow\.(?!set)|localStorage|\bfetch\(/.test(s))
 }
 
-// 7. bindtap / bindinput 方法存在
+// 7. bindtap / catchtap / bindinput 方法存在
 for (const p of app.pages) {
   const w = read(p + '.wxml'), j = read(p + '.js')
-  const handlers = [...w.matchAll(/bind(?:tap|input)="([A-Za-z0-9_]+)"/g)].map(m => m[1])
+  const handlers = [...w.matchAll(/(?:bind|catch)(?:tap|input)="([A-Za-z0-9_]+)"/g)].map(m => m[1])
   const miss = [...new Set(handlers)].filter(h => !new RegExp(`\\b${h}\\s*\\(`).test(j))
   ok(`${p} 事件方法齐全`, miss.length === 0, miss.join(','))
 }
