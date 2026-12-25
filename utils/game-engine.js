@@ -15,6 +15,7 @@
  */
 const C = require('../core/game-core.js')
 const buildVM = require('./view-model.js')
+const buildPlannerVM = require('./planner-view.js')
 const A = require('./save-adapter.js')
 
 // ── 存档层：转交 adapter（按统一 userId 隔离，未登录时键名与历史一致）──
@@ -104,11 +105,47 @@ let panels = { credit: false, activity: false }
 let creditTab = 'recharge'
 let activityTab = 'acts'
 let showLocked = false
+// T1 今日排班表：纯 UI 态（不落盘到 GameState，仅「上次排班」存 wx storage 便利键）
+const LS_PLANNER_LAST = 'hlg.dayPlanner.last'
+const STEP_DELAY = 420
+const FAST_DELAY = 40
+let plannerOpen = false
+let plannerSteps = []       // PlanStepRef[]
+let plannerRun = null       // { base, plan, done, status, msg } | null
+let plannerFast = false
+let plannerMsg = null
+let plannerLast = null
+let plannerTimer = null
+let plannerAlive = false
+
+function loadLastPlan() {
+  try {
+    const p = wx.getStorageSync(LS_PLANNER_LAST)
+    if (!p || !Array.isArray(p.steps) || typeof p.day !== 'number') return null
+    const steps = p.steps.filter(s => s && typeof s.placeId === 'string' && typeof s.interiorId === 'string'
+      && typeof s.spotId === 'string' && typeof s.actionId === 'string').slice(0, 20)
+    return steps.length ? { day: p.day, steps } : null
+  } catch (e) { return null }
+}
+function storeLastPlan(p) {
+  try { wx.setStorageSync(LS_PLANNER_LAST, p) } catch (e) { /* 便利功能，存不进就算了 */ }
+}
+function resetPlanner() {
+  plannerAlive = false
+  if (plannerTimer) { clearTimeout(plannerTimer); plannerTimer = null }
+  plannerOpen = false; plannerSteps = []; plannerRun = null
+  plannerFast = false; plannerMsg = null
+}
 
 function subscribe(fn) { listeners.push(fn); return () => { listeners = listeners.filter(x => x !== fn) } }
 function emit() {
   const vm = buildVM({ state, screen, draft, log, lastResult, core: C,
                        panels, creditTab, activityTab, showLocked })
+  vm.planner = plannerOpen && state
+    ? buildPlannerVM({ state, steps: plannerSteps, run: plannerRun, fast: plannerFast,
+                       msg: plannerMsg, lastPlan: plannerLast, core: C,
+                       busy: C.activityBusyLabel(state) })
+    : null
   listeners.forEach(fn => fn(vm))
 }
 
@@ -158,6 +195,7 @@ function adjAttr(a, delta) {
 }
 function confirmCreate() {
   if (!draft || !draft.origin || !draft.name.trim()) return
+  resetPlanner()
   state = C.newGame(draft.name.trim(), draft.gender, draft.origin.id, draft.attrs,
                     { money: draft.origin.moneyMod, attrs: draft.origin.attrMods })
   commit(null, { screen: 'game' })
@@ -293,10 +331,11 @@ function dismissResult() { commit(null, { result: null, save: false }) }
 function acknowledgeSettlement() { if (state) commit({ ...state, lastSettlement: null }) }
 function toast(text, note) { commit(null, { result: { text, note }, save: false }) }
 function continueGame() { if (state) commit(null, { screen: 'game', save: false }) }
-function gotoScreen(sc) { commit(null, { screen: sc, save: false }) }
+function gotoScreen(sc) { if (sc !== 'game') resetPlanner(); commit(null, { screen: sc, save: false }) }
 function restart() {
   clearSave(); state = null; log = []; lastResult = null
   panels = { credit: false, activity: false }; creditTab = 'recharge'; activityTab = 'acts'; showLocked = false
+  resetPlanner()
   commit(null, { screen: 'start', save: false, clearLog: true })
 }
 
@@ -346,6 +385,142 @@ function claimWeeklyGoal(goalId) {
   commit(r.state, { result: { text: r.msg } })
 }
 
+// ── 今日排班表（T1，与 H5 DayPlanner 同口径；T3 打断卡暂不接入） ──
+function togglePlanner(v) {
+  const next = v === undefined ? !plannerOpen : !!v
+  if (!next && plannerRun && plannerRun.status === 'running') return
+  if (next && state) {
+    const busy = C.activityBusyLabel(state)
+    if (busy) { toast(busy, '当前仅可查看，不能执行。'); return }
+    plannerSteps = []; plannerRun = null; plannerFast = false; plannerMsg = null
+    plannerLast = loadLastPlan()
+  }
+  plannerOpen = next
+  commit(null, { save: false })
+}
+function plannerAdd(key) {
+  if (!state || plannerRun) return
+  const proj = C.projectPlan(state, plannerSteps)
+  const pool = C.planPool(proj, state.meta && state.meta.actRuns)
+  const it = pool.find(x => x.key === key)
+  if (!it) return
+  const ref = C.toRef(it)
+  const chk = C.canAppend(proj, ref)
+  if (!chk.ok) { plannerMsg = `「${it.name}」排不进去：${chk.reason}`; commit(null, { save: false }); return }
+  plannerSteps = [...plannerSteps, ref]
+  plannerMsg = null
+  commit(null, { save: false })
+}
+function plannerRemove(idx) {
+  if (plannerRun) return
+  plannerSteps = plannerSteps.filter((_, i) => i !== idx)
+  plannerMsg = null
+  commit(null, { save: false })
+}
+function plannerClear() {
+  if (plannerRun) return
+  plannerSteps = []; plannerMsg = null
+  commit(null, { save: false })
+}
+/** 照常过日子：逐条重放上次排班，能排几步填几步（不结算，仍需点执行） */
+function plannerUseLast() {
+  if (plannerRun || !plannerLast || !state) return
+  let cur = [...plannerSteps]
+  let applied = 0
+  for (const ref of plannerLast.steps) {
+    const p = C.projectPlan(state, [...cur, ref])
+    if (p.blockedAt !== null || p.steps.length !== cur.length + 1) break
+    cur = [...cur, ref]
+    applied++
+  }
+  plannerSteps = cur
+  const total = plannerLast.steps.length
+  plannerMsg = applied === 0
+    ? `第 ${plannerLast.day} 天的排班，现在一步都排不进去（条件/时段/AP 已变）。`
+    : applied < total
+      ? `已照搬 ${applied}/${total} 步，其余现在排不进；点「执行今天」才会结算。`
+      : `已照搬第 ${plannerLast.day} 天的排班（${applied} 步）；点「执行今天」才会结算。`
+  commit(null, { save: false })
+}
+function plannerStop(plan, base, i, reason) {
+  if (!plannerAlive) return
+  plannerRun = { base, plan, done: i, status: 'stopped', msg: reason }
+  commit(null, { save: false })
+}
+function plannerFinish(plan, base) {
+  if (!plannerAlive) return
+  const saved = { day: base.day, steps: plan.map(r => ({ ...r })) }
+  storeLastPlan(saved)
+  plannerLast = saved
+  plannerRun = { ...plannerRun, status: 'done', done: plan.length }
+  commit(null, { save: false })
+}
+/** 执行今天：按序走与手动点击完全相同的 doAction → runAction 链路，每步落盘，失败停步 */
+function plannerExec() {
+  if (!state || plannerRun || plannerSteps.length === 0) return
+  const busy = C.activityBusyLabel(state)
+  if (busy) return
+  const plan = plannerSteps.map(r => ({ ...r }))
+  const base = state
+  const pre = C.projectPlan(base, plan)
+  if (pre.blockedAt !== null) {
+    plannerMsg = `第 ${pre.blockedAt + 1} 步排不进：${pre.blockReason}`
+    commit(null, { save: false })
+    return
+  }
+  plannerFast = false
+  plannerMsg = null
+  plannerRun = { base, plan, done: 0, status: 'running', msg: '' }
+  plannerAlive = true
+  commit(null, { save: false })
+
+  const step = i => {
+    if (!plannerAlive || !plannerOpen) return
+    const ref = plan[i]
+    const cur = state
+    if (!cur) return
+    if (cur.ending) { plannerStop(plan, base, i, '这一局已经结束了，排班停止。'); return }
+    const r = C.resolveRef(cur, ref)
+    if (!r) { plannerStop(plan, base, i, `第 ${i + 1} 步的行动已不存在。`); return }
+    const chk = C.checkStep(cur, r)
+    if (!chk.ok) { plannerStop(plan, base, i, `第 ${i + 1} 步「${r.act.name}」做不了：${chk.reason}`); return }
+
+    doAction(r.place.id, r.interior.id, ref.spotId, r.act.id)
+    const after = state
+    const log0 = log[0]
+    if (after === cur || !log0 || log0.ok !== true) {
+      plannerStop(plan, base, i,
+        `第 ${i + 1} 步「${r.act.name}」没有做成${lastResult && lastResult.text ? '：' + lastResult.text : '。'}`)
+      return
+    }
+    plannerRun = { ...plannerRun, done: i + 1 }
+    commit(null, { save: false })
+    if (after.day !== base.day || after.ending) {
+      plannerRun = { ...plannerRun, status: 'done', done: i + 1 }
+      commit(null, { save: false })
+      if (after.ending) return
+      plannerFinish(plan, base)
+      return
+    }
+    if (i + 1 < plan.length) {
+      plannerTimer = setTimeout(() => step(i + 1), plannerFast ? FAST_DELAY : STEP_DELAY)
+    } else {
+      plannerFinish(plan, base)
+    }
+  }
+  plannerTimer = setTimeout(() => step(0), 16)
+}
+function plannerFastForward() {
+  if (!plannerRun || plannerRun.status !== 'running') return
+  plannerFast = true
+  commit(null, { save: false })
+}
+function plannerReplan() {
+  if (plannerRun && plannerRun.status === 'running') return
+  plannerRun = null; plannerSteps = []; plannerMsg = null
+  commit(null, { save: false })
+}
+
 module.exports = {
   init, hasSave, canContinue, subscribe,
   getVM: () => buildVM({ state, screen, draft, log, lastResult, core: C,
@@ -356,5 +531,7 @@ module.exports = {
   dismissResult, acknowledgeSettlement, continueGame, gotoScreen, restart,
   togglePanel, closePanels, setCreditTab, setActivityTab, toggleLocked,
   doRecharge, doRedeem, claimWeeklyGoal,
+  togglePlanner, plannerAdd, plannerRemove, plannerClear, plannerUseLast,
+  plannerExec, plannerFastForward, plannerReplan,
   getState: () => state,
 }

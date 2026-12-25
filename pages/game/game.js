@@ -8,6 +8,7 @@ Page({
     beats: [], modal: null, chain: null, toast: null, log: [],
     theme: 'day', canNextSlot: false, placesText: '', hasMultiFloor: false,
     panels: { credit: false, activity: false }, credit: null, activity: null,
+    planner: null,
   },
 
   onLoad() {
@@ -44,6 +45,7 @@ Page({
       toast: vm.toast, log: vm.log, canNextSlot: vm.canNextSlot,
       placesText: vm.placesText, hasMultiFloor: vm.hasMultiFloor,
       panels: vm.panels, credit: vm.credit, activity: vm.activity,
+      planner: vm.planner || null,
     })
     this.scheduleToast(vm.toast)
   },
@@ -188,4 +190,16 @@ Page({
   onClosePanels() { E.closePanels() },
   // 弹层内部点击阻止冒泡到遮罩，避免误关（chain / 事件 / 结算弹层不绑遮罩关闭）
   onMaskStop() {},
+
+  // ── 今日排班表（T1） ──
+  onTogglePlanner() { E.togglePlanner() },
+  onPlannerClose() { E.togglePlanner(false) },
+  onPlannerStop() {},
+  onPlannerAdd(e) { E.plannerAdd(e.currentTarget.dataset.key) },
+  onPlannerRemove(e) { E.plannerRemove(Number(e.currentTarget.dataset.idx)) },
+  onPlannerClear() { E.plannerClear() },
+  onPlannerUseLast() { E.plannerUseLast() },
+  onPlannerExec() { E.plannerExec() },
+  onPlannerFast() { E.plannerFastForward() },
+  onPlannerReplan() { E.plannerReplan() },
 })

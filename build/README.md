@@ -15,6 +15,7 @@ hlg-miniprogram/core/game-core.js   ← 小程序侧唯一规则来源（自动�
         ▼
 hlg-miniprogram/utils/game-engine.js  ← 编排层（存档/事件/结算，复刻 H5 store 口径）
 hlg-miniprogram/utils/view-model.js   ← 视图模型（把状态派生为 WXML 可渲染的扁平 data）
+hlg-miniprogram/utils/planner-view.js ← 今日排班表视图模型（T1，面板关闭时不构建）
 hlg-miniprogram/pages/*               ← 原生 WXML/WXSS 页面
 ```
 
@@ -56,6 +57,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 | `verify-save-adapter.mjs` | 存档适配器契约：历史键兼容 / 快照轮转与损坏回退 / userId 隔离 / clear 范围 / 注入实现选路 / 默认零副作用（23 项） |
 | `set-appid.mjs --check` | 校验 project.config.json 与 utils/app-config.js 的 AppID 一致、是否具备登录条件（不编造凭据，游客模式不算失败） |
 | `verify-cloud-adapter.mjs` | 云存档契约：默认零副作用 / 两阶段绑定与同手机号同 userId / 同步 adapter 签名 / 预取与老档导入 / flush 的 CAS(rev) / 409 二选一 / clear 与 disable（36 项） |
+| `verify-planner.mjs` | T1 今日排班表：首屏零开销 / 可排池与 `planPool` 同源 / 投影与移除回退 / 阻塞态禁开 / 执行今天与手动逐次 `doAction` 同种子 27 字段全等 / 逐步落盘 / 照常过日子不结算（19 项） |
 
 这些脚本在 Node 端跑，不依赖微信开发者工具。
 
@@ -91,6 +93,14 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 - **完整冲突策略已落地**（对应《双端存档冲突策略与后端选型定稿 v1.1》）：单档 + 乐观锁 CAS(`rev`) + 409 时首页弹「用云端 / 用本机」二选一 + 离线 dirty，绝不静默覆盖。
 - 身份由 `utils/account.js` 提供两阶段流程：微信 `wx.login` → `loginTicket`（不产生 userId），用户**手动输入手机号 + 短信验证码** → `userId`。`resolve()` 只读已有 session，不会自动登录。
 - 未配置真实 AppID / 后端时 `Cloud.ready()` 立即返回 false，**不调用 wx.login、不发请求、不写存储**；历史键 `hlg_main` / `hlg_snap0..2` 零迁移。
+
+## T1 今日排班表移植（2026-12-26）
+
+- **同源**：`build/core-entry.ts` 追加导出 H5 `src/planner/planCore.ts` 的 `projectPlan / planPool / checkStep / canAppend / resolveRef / toRef / PLAN_SKILLED_RUNS`；重跑 `sync-core.mjs` 后 `core/game-core.js` 220537 bytes（去 banner 218034 bytes），H5 `sync-guard --core-only` PASS。规则层零改动，H5 源码未动。
+- **编排与视图**：`utils/game-engine.js` 加纯 UI 态 `plannerOpen / plannerSteps / plannerRun / plannerFast / plannerMsg / plannerLast`，提供 `togglePlanner / plannerAdd / plannerRemove / plannerClear / plannerUseLast / plannerExec / plannerFastForward / plannerReplan`；`utils/planner-view.js` 仅在面板打开时派生（首屏零开销），`pages/game` HUD 加「排班」入口与弹层，WXSS 按原生兼容口径编写。
+- **口径**：执行今天按序走同一条 `doAction → runAction` 链路，每步落盘，失败停步；「照常过日子」只复制不结算，上次排班存 `wx.getStorageSync('hlg.dayPlanner.last')`；阻塞态（`activityBusyLabel`）禁开；步间等待 420ms / 快进 40ms，与 H5 一致。
+- **明确边界**：本轮只移植 H5 T1 初版，T3 的时段边界对话打断卡与数值边界预警卡尚未接入小程序；T2 起手卡与结局账单卡待移植。
+- **验证**：`build/verify-planner.mjs` **19/19**（含同存档同种子 27 字段等价）；`verify-native` 117/117、`verify-vm` 27/27、`smoke-engine` 22/22、`verify-p0-ui` 54/54、`verify-save-adapter` 23/23、`verify-cloud-adapter` 38/38、`audit-flow` 75/75 全过。
 
 ## 已知边界（本轮 MVP）
 

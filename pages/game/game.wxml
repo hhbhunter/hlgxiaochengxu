@@ -26,6 +26,7 @@
     <view class="hud-entries row between">
       <button class="hud-entry" bindtap="onToggleCredit">积分 {{hud.creditText}}</button>
       <button class="hud-entry" bindtap="onToggleActivity">活动</button>
+      <button class="hud-entry" bindtap="onTogglePlanner">排班</button>
     </view>
   </view>
 
@@ -294,6 +295,65 @@
         <text class="panel-note">{{activity.weekly.footNote}}</text>
       </block>
       <button class="btn-ghost panel-close" bindtap="onClosePanels">关闭</button>
+    </view>
+  </view>
+
+  <!-- ── 今日排班表（T1） ── -->
+  <view class="overlay planner-overlay" wx:if="{{planner}}" bindtap="onPlannerClose">
+    <view class="planner-box" catchtap="onPlannerStop">
+      <view class="pl-head row between">
+        <text class="pl-title">今日排班 · 第 {{planner.day}} 天</text>
+        <text class="pl-close" wx:if="{{planner.canClose}}" bindtap="onPlannerClose">✕</text>
+      </view>
+      <text class="pl-where">{{planner.where}}</text>
+      <view class="pl-budget">
+        <text class="pl-ap">AP {{planner.budget.apLeft}}/{{planner.budget.apMax}}<text wx:if="{{planner.budget.apUsed > 0}}" class="pl-dim"> · 已排 −{{planner.budget.apUsed}}</text></text>
+        <text class="pl-finish">结束 {{planner.budget.finishText}}</text>
+        <text class="pl-money tone-{{planner.budget.moneyTone}}">{{planner.budget.moneyText}}</text>
+        <text class="pl-chip" wx:for="{{planner.budget.chips}}" wx:key="*this">{{item}}</text>
+      </view>
+      <text class="pl-warn" wx:for="{{planner.warnings}}" wx:key="*this">⚠ {{item}}</text>
+      <text class="pl-busy" wx:if="{{planner.busyText}}">{{planner.busyText}}。先处理完再排班。</text>
+      <scroll-view class="pl-body" scroll-y>
+        <view class="pl-sec">
+          <text class="pl-sub">此刻此地可排（{{planner.pool.length}}） · 点 + 加到下方</text>
+          <view class="pl-empty" wx:if="{{planner.pool.length === 0}}">这个地点此刻没有能排的行动，去别处看看。</view>
+          <view class="pl-pool-item {{item.avail ? '' : 'off'}}" wx:for="{{planner.pool}}" wx:key="key">
+            <view class="pl-item-main">
+              <text class="pl-name">{{item.name}}<text class="pl-skill" wx:if="{{item.skilled}}">熟</text></text>
+              <text class="pl-meta">{{item.metaText}}</text>
+              <text class="pl-why" wx:if="{{!item.avail && item.reason}}">{{item.reason}}</text>
+            </view>
+            <view class="pl-add {{item.avail ? '' : 'dis'}}" data-key="{{item.key}}" bindtap="onPlannerAdd">+</view>
+          </view>
+        </view>
+        <view class="pl-sec">
+          <text class="pl-sub">今日排班（{{planner.stepCount}} 步）</text>
+          <view class="pl-slot" wx:for="{{planner.slots}}" wx:for-item="sl" wx:key="name">
+            <view class="pl-slot-h"><text>{{sl.name}}</text><text class="pl-dim">{{sl.hours}}</text></view>
+            <view class="pl-slot-empty" wx:if="{{sl.list.length === 0}}">—</view>
+            <view class="pl-step {{it.done ? 'done' : ''}} {{it.cur ? 'cur' : ''}}" wx:for="{{sl.list}}" wx:for-item="it" wx:key="key">
+              <text class="pl-idx">{{it.idx + 1}}</text>
+              <text class="pl-step-name">{{it.name}}<text class="pl-skill" wx:if="{{it.skilled}}">熟</text></text>
+              <text class="pl-meta">{{it.detailText}}</text>
+              <text class="pl-ok" wx:if="{{it.done}}">✓</text>
+              <text class="pl-del" wx:elif="{{!planner.isRun}}" data-idx="{{it.idx}}" bindtap="onPlannerRemove">✕</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="pl-foot">
+        <text class="pl-run" wx:if="{{planner.running}}">{{planner.runText}}</text>
+        <text class="pl-msg tone-{{planner.footTone}}" wx:if="{{planner.footMsg}}">{{planner.footMsg}}</text>
+        <view class="pl-acts row">
+          <view class="pl-btn" wx:if="{{planner.running}}" bindtap="onPlannerFast">{{planner.fastText}}</view>
+          <view class="pl-btn" wx:if="{{planner.hasLast && !planner.isRun}}" bindtap="onPlannerUseLast">{{planner.lastText}}</view>
+          <view class="pl-btn" wx:if="{{planner.hasSteps && !planner.isRun}}" bindtap="onPlannerClear">清空</view>
+          <view class="pl-btn" wx:if="{{planner.isRun && !planner.running}}" bindtap="onPlannerReplan">重新排班</view>
+          <view class="pl-btn primary" wx:if="{{planner.canExec}}" bindtap="onPlannerExec">{{planner.execText}}</view>
+          <view class="pl-btn" wx:if="{{planner.canClose}}" bindtap="onPlannerClose">关闭</view>
+        </view>
+      </view>
     </view>
   </view>
 

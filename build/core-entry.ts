@@ -68,6 +68,11 @@ export { SIDE_ORDER_CAP, SIDE_ORDER_GATE_ON, AP_RECOVER_CAP, AP_RECOVER_GATE_ON,
 // A3 重复计数里程碑（纯文案查询，规则层不改数值）
 export { REPEAT_MILESTONES, repeatNote, repeatMilestoneCount } from '../../huilongguan-repo/src/core/notes'
 
+// T1 今日排班表：纯投影 / 准入 / 可排池（规则层不改，与 H5 planCore 同源）
+export {
+  PLAN_SKILLED_RUNS, resolveRef, checkStep, projectPlan, canAppend, planPool, toRef,
+} from '../../huilongguan-repo/src/planner/planCore'
+
 export { ATTR_NAMES } from '../../huilongguan-repo/src/core/types'
 
 // 出身表来自 config JSON（esbuild 自动内联，小程序无需支持 JSON import）
