@@ -27,4 +27,11 @@
 .attr-ctrl { display: flex; align-items: center; }
 .attr-btn { width: 56rpx; height: 56rpx; line-height: 52rpx; text-align: center; background: #eaf1ff; color: #2f6fed; border-radius: 12rpx; font-size: 32rpx; }
 .attr-val { width: 80rpx; text-align: center; font-size: 30rpx; font-weight: 700; }
+.start-card { background: #f7f9fd; border: 2rpx solid #e6ebf5; border-radius: 14rpx; padding: 22rpx 24rpx; margin-top: 16rpx; }
+.start-card.on { border-color: #2f6fed; background: #eef4ff; }
+.sc-head { display: flex; align-items: center; justify-content: space-between; }
+.sc-title { font-size: 31rpx; font-weight: 700; color: #1f2329; }
+.sc-tag { font-size: 23rpx; color: #2f6fed; font-weight: 600; }
+.sc-desc { display: block; font-size: 25rpx; color: #4b5566; line-height: 1.7; margin-top: 10rpx; }
+.sc-early { display: block; font-size: 23rpx; color: #8a93a6; line-height: 1.7; margin-top: 10rpx; }
 .create-go { width: 100%; margin-top: 12rpx; }

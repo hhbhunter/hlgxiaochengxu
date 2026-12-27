@@ -13,13 +13,9 @@ const yuan = n => '¥' + Math.round(n).toLocaleString('en-US')
 const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + yuan(Math.abs(n))
 const ATTR_ORDER = ['STA', 'RES', 'SOC', 'SKL', 'WIL']
 
-/** 结局文案（与 H5 parts.tsx 的 ENDING_SPEC 对齐，收口语不编造） */
-const ENDINGS = {
-  rise:     { title: '升上去了',   sub: '你留在了这座城市，而且不再数着钱过日子。', tone: 'warm' },
-  escape:   { title: '离开了',     sub: '攒够了钱，你买了一张离开的车票。',           tone: 'cold' },
-  stay:     { title: '留下来',     sub: '没走，也没认输。日子是自己的了。',           tone: 'warm' },
-  stayput:  { title: '原地',       sub: '不选，就是它。回龙观的灯还亮着。',           tone: 'plain' },
-  burnout:  { title: '身体先按了暂停', sub: '第 240 天之前，你先撑不住了。',          tone: 'dark' },
+/** 结局主题色（文案与账单行由 core.buildEndingCard 提供，与 H5 同源） */
+const ENDING_TONES = {
+  rise: 'warm', escape: 'cold', stay: 'warm', stayput: 'plain', burnout: 'dark',
 }
 
 /** 把一个行动派生成卡片数据（含可用性与锁定原因、效果预览/时间策略）
@@ -320,25 +316,29 @@ module.exports = function buildVM(ctx) {
       } : null,
       attrs: ATTR_ORDER.map(k => ({ id: k, name: core.ATTR_NAMES[k], value: draft.attrs[k] })),
       attrSum: ATTR_ORDER.reduce((n, k) => n + draft.attrs[k], 0),
-      canConfirm: !!draft.origin && !!draft.name.trim(),
+      startCards: core.START_CARDS.map(c => ({
+        id: c.id, title: c.title, tag: c.tag, desc: c.desc, early: c.early,
+        on: draft.startCard === c.id,
+      })),
+      canConfirm: !!draft.origin && !!draft.startCard && !!draft.name.trim(),
     }
     return vm
   }
 
   if (!s) return vm
 
-  // ── 结局 ──
+  // ── 结局（T2：账单卡只读 core.buildEndingCard，与 H5 同源，不推算旧档流水） ──
   if (s.ending) {
-    const e = ENDINGS[s.ending] || ENDINGS.stayput
+    const card = core.buildEndingCard(s)
     vm.ending = {
-      title: e.title, sub: e.sub, tone: e.tone,
-      day: s.day,
-      moneyText: yuan(s.money),
-      lines: [
-        `走了 ${s.day} 天`,
-        `存款 ${yuan(s.money)}`,
-        `心气 ${s.meaning} · 燃尽 ${s.burn}`,
-      ].map((t, i) => ({ k: i, text: t })),
+      kicker: `第 ${card.day} 天 · 收束`,
+      title: card.title,
+      body: card.body,
+      tone: ENDING_TONES[card.ending] || 'plain',
+      hasStats: card.hasStats,
+      legacy: card.legacy,
+      shareText: core.endingCardText(card),
+      lines: card.lines.map((t, i) => ({ k: i, text: t })),
     }
     vm.screen = 'ending'
     return vm

@@ -41,7 +41,9 @@ ok('创建草稿带默认名', !!lastVM.draft.name && lastVM.draft.name.length >
 ok('初始属性总和 50', lastVM.draft.attrSum === 50, String(lastVM.draft.attrSum))
 E.rollOrigin()
 ok('抽到出身', !!lastVM.draft.origin, JSON.stringify(lastVM.draft.origin))
-ok('canConfirm=true', lastVM.draft.canConfirm === true)
+ok('未选起手卡时 canConfirm=false', lastVM.draft.canConfirm === false)
+E.setStartCard('local')
+ok('选完起手卡 canConfirm=true', lastVM.draft.canConfirm === true)
 const originId = E.getState() ? null : null
 E.confirmCreate()
 ok('进入 game', lastVM.screen === 'game', lastVM.screen)

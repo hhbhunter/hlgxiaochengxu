@@ -73,8 +73,16 @@ export {
   PLAN_SKILLED_RUNS, resolveRef, checkStep, projectPlan, canAppend, planPool, toRef,
 } from '../../huilongguan-repo/src/planner/planCore'
 
+// T2 起手卡 + 结局账单卡：纯函数（规则层不改，与 H5 同源）
+export {
+  START_CARDS, startCardById, applyStartCard,
+} from '../../huilongguan-repo/src/core/startCards'
+export {
+  ENDING_TEXTS, CROSSROAD_LABEL, buildEndingCard, endingCardText,
+} from '../../huilongguan-repo/src/core/endingCard'
+
 export { ATTR_NAMES } from '../../huilongguan-repo/src/core/types'
 
-// 出身表来自 config JSON（esbuild 自动内联，小程序无需支持 JSON import）
+// 出身表 / 起手卡表来自 config JSON（esbuild 自动内联，小程序无需支持 JSON import）
 import origins from '../../huilongguan-repo/src/config/origins.json'
 export const ORIGINS = origins

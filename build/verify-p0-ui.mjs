@@ -30,6 +30,7 @@ E.subscribe(v => { vm = v })
 E.init()
 E.startCreate()
 E.rollOrigin()
+E.setStartCard('local')
 E.confirmCreate()
 const s0 = E.getState()
 const redlineFields = () => {

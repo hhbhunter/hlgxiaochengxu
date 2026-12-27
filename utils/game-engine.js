@@ -16,6 +16,7 @@
 const C = require('../core/game-core.js')
 const buildVM = require('./view-model.js')
 const buildPlannerVM = require('./planner-view.js')
+const { withRunStats, emptyRunStats } = require('./run-stats.js')
 const A = require('./save-adapter.js')
 
 // ── 存档层：转交 adapter（按统一 userId 隔离，未登录时键名与历史一致）──
@@ -150,7 +151,11 @@ function emit() {
 }
 
 function commit(next, opts = {}) {
-  if (next) state = next
+  // T2 整局流水：所有状态迁移统一在这里记账，与 H5 17 处 withRunStats 同口径
+  if (next) {
+    const before = state
+    state = withRunStats(before, next, { action: !!opts.action })
+  }
   if (opts.save !== false) saveGame(state)
   if (opts.log) log = [...opts.log, ...log].slice(0, 60)
   if (opts.result !== undefined) lastResult = opts.result
@@ -168,13 +173,18 @@ function init() {
 
 // ── 创建流 ────────────────────────────────────────────────────
 function startCreate() {
-  draft = { name: randomName('M'), gender: 'M', origin: null, rerolls: 3, rolled: false,
+  draft = { name: randomName('M'), gender: 'M', origin: null, startCard: null, rerolls: 3, rolled: false,
             attrs: { STA: 10, RES: 10, SOC: 10, SKL: 10, WIL: 10 } }
   log = []; lastResult = null
   commit(null, { screen: 'create', save: false, clearLog: true })
 }
 function setName(n) { if (draft) { draft.name = n; commit(null, { save: false }) } }
 function setGender(g) { if (draft) { draft.gender = g; if (!draft.name || draft.name.length < 2) draft.name = randomName(g); commit(null, { save: false }) } }
+function setStartCard(id) {
+  if (!draft || !C.startCardById(id)) return
+  draft.startCard = id
+  commit(null, { save: false })
+}
 function rollOrigin() {
   if (!draft) return
   if (draft.rolled && draft.rerolls <= 0) return
@@ -194,10 +204,13 @@ function adjAttr(a, delta) {
   commit(null, { save: false })
 }
 function confirmCreate() {
-  if (!draft || !draft.origin || !draft.name.trim()) return
+  if (!draft || !draft.origin || !draft.startCard || !draft.name.trim()) return
   resetPlanner()
-  state = C.newGame(draft.name.trim(), draft.gender, draft.origin.id, draft.attrs,
-                    { money: draft.origin.moneyMod, attrs: draft.origin.attrMods })
+  let st = C.newGame(draft.name.trim(), draft.gender, draft.origin.id, draft.attrs,
+                     { money: draft.origin.moneyMod, attrs: draft.origin.attrMods })
+  st = C.applyStartCard(st, draft.startCard)
+  st = { ...st, runStats: { ...emptyRunStats(), maxBurn: st.burn } }
+  state = st
   commit(null, { screen: 'game' })
 }
 
@@ -243,6 +256,7 @@ function doAction(placeId, interiorId, spotId, actionId) {
     ? [{ day: before.day, text: tick.om < 0 ? '给老家寄了生活费。' : '老家寄钱来了。',
          note: `每月固定 ${tick.om > 0 ? '+' : '−'}¥${Math.abs(tick.om).toLocaleString()}`, ok: true }] : []
   commit(st, {
+    action: result.ok,
     log: [line, ...extra],
     result: result.ok && !slept ? { text: result.text, note: result.note, p: result.p, dm, after: before.money + dm, om: tick.om } : null,
   })
@@ -260,6 +274,7 @@ function doRoadAct(roadId, actionId) {
   const st = withDayEvent(tick.st, before.day)
   const dm = st.money - before.money - tick.om
   commit(st, {
+    action: result.ok,
     log: [{ day: before.day, text: result.text, note: result.note, ok: result.ok, dm }],
     result: result.ok ? { text: result.text, note: result.note, dm, after: before.money + dm, om: tick.om } : null,
   })
@@ -525,7 +540,7 @@ module.exports = {
   init, hasSave, canContinue, subscribe,
   getVM: () => buildVM({ state, screen, draft, log, lastResult, core: C,
                          panels, creditTab, activityTab, showLocked }),
-  startCreate, setName, setGender, rollOrigin, adjAttr, confirmCreate,
+  startCreate, setName, setGender, setStartCard, rollOrigin, adjAttr, confirmCreate,
   doAction, doRoadAct, resolveEventChoice, resolveNarrativeChoice, resolveStoryBeatChoice,
   chainStep, chainExit, advanceSlot, forceEndDay, allocPoint, navigate,
   dismissResult, acknowledgeSettlement, continueGame, gotoScreen, restart,

@@ -16,6 +16,11 @@ Page({
 
   onUnload() { if (this._unsub) this._unsub() },
 
+  onShareCopy() {
+    const text = this.data.ending && this.data.ending.shareText
+    if (!text) return
+    wx.setClipboardData({ data: text })
+  },
   onRestart() {
     E.restart()
     wx.reLaunch({ url: '/pages/index/index' })

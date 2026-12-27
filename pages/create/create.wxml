@@ -54,5 +54,22 @@
     </view>
   </view>
 
+  <!-- 起手卡三选一（T2） -->
+  <view class="card">
+    <view class="row between">
+      <text class="lbl">起手卡</text>
+      <text class="reroll">三选一 · 不覆盖出身</text>
+    </view>
+    <view class="start-card {{item.on ? 'on' : ''}}" wx:for="{{draft.startCards}}" wx:key="id"
+      data-id="{{item.id}}" bindtap="onStartCard">
+      <view class="sc-head">
+        <text class="sc-title">{{item.title}}</text>
+        <text class="sc-tag">{{item.tag}}</text>
+      </view>
+      <text class="sc-desc">{{item.desc}}</text>
+      <text class="sc-early">{{item.early}}</text>
+    </view>
+  </view>
+
   <button class="btn-primary create-go" disabled="{{!draft.canConfirm}}" bindtap="onConfirm">进回龙观</button>
 </view>

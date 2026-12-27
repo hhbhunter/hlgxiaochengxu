@@ -69,7 +69,9 @@ ok('A5 未抽出身时页面显示占位（origin=null）', VM.draft.origin === 
 // 用户点「抽出身」
 E.rollOrigin()
 ok('A6 抽出身有结果', !!VM.draft.origin, VM.draft.origin && VM.draft.origin.city)
-ok('A7 抽完可确认', VM.draft.canConfirm === true)
+ok('A7 起手卡未选时不可确认', VM.draft.canConfirm === false)
+E.setStartCard('local')
+ok('A7.5 选完起手卡可确认', VM.draft.canConfirm === true)
 ok('A8 抽完还剩 3 次重抽', VM.draft.rerolls === 3, String(VM.draft.rerolls))
 
 // 属性加减（边界：不能低于 6、总和不能超 50）
@@ -178,7 +180,7 @@ ok('C3 存在零 AP 的日报行动（不会因 AP 耗尽卡死主线）', !!dai
 // ─────────────────────────────────────────────────────────────
 sec('D. 时段推进与收工动线')
 reset()
-E.init(); E.startCreate(); E.rollOrigin(); E.confirmCreate()
+E.init(); E.startCreate(); E.rollOrigin(); E.setStartCard('local'); E.confirmCreate()
 let s = state()
 const slotTrace = []
 for (let i = 0; i < 8; i++) {
@@ -209,7 +211,7 @@ E.acknowledgeSettlement()
 // ─────────────────────────────────────────────────────────────
 sec('E. 弹窗类状态的出口完整性')
 reset()
-E.init(); E.startCreate(); E.rollOrigin(); E.confirmCreate()
+E.init(); E.startCreate(); E.rollOrigin(); E.setStartCard('local'); E.confirmCreate()
 // 强制触发一个事件：连续跨天直到出现 pendingEvent
 let guard = 0
 while (!state().pendingEvent && guard++ < 40) {
@@ -241,7 +243,7 @@ if (chainAct) {
 // ─────────────────────────────────────────────────────────────
 sec('F. 结局动线')
 reset()
-E.init(); E.startCreate(); E.rollOrigin(); E.confirmCreate()
+E.init(); E.startCreate(); E.rollOrigin(); E.setStartCard('local'); E.confirmCreate()
 let g = 0
 while (!state().ending && g++ < 4000) {
   const vm = E.getVM()
@@ -288,7 +290,7 @@ ok('G2 无草稿时 VM 无 draft（create 页应回首页）', !E.getVM().draft)
 
 // G3 主档损坏 → 快照兜底
 reset()
-E.init(); E.startCreate(); E.rollOrigin(); E.confirmCreate()
+E.init(); E.startCreate(); E.rollOrigin(); E.setStartCard('local'); E.confirmCreate()
 for (let i = 0; i < 6; i++) { E.forceEndDay(); if (E.getVM().modal) E.acknowledgeSettlement() }
 const dayNow = E.getState().day
 wx.setStorageSync('hlg_main', { broken: true })   // 模拟主档损坏（无 day 字段）

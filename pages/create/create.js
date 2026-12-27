@@ -19,6 +19,7 @@ Page({
   onGender(e) { E.setGender(e.currentTarget.dataset.g) },
   onRoll() { E.rollOrigin() },
   onAdj(e) { E.adjAttr(e.currentTarget.dataset.id, Number(e.currentTarget.dataset.d)) },
+  onStartCard(e) { E.setStartCard(e.currentTarget.dataset.id) },
 
   onConfirm() {
     E.confirmCreate()

@@ -51,7 +51,7 @@ ok('create VM 无泄漏', issues.length === 0, issues.slice(0, 4).join(' | '))
 ok('create draft 字段齐', vm.draft && vm.draft.attrs && vm.draft.origin !== undefined)
 
 // 状态 3：game 基础
-E.rollOrigin(); E.confirmCreate()
+E.rollOrigin(); E.setStartCard('local'); E.confirmCreate()
 issues = scan(vm)
 ok('game VM 无泄漏', issues.length === 0, issues.slice(0, 6).join(' | '))
 ok('game 关键字段齐', !!vm.hud && !!vm.place && vm.places.length > 0 && !!vm.log)
