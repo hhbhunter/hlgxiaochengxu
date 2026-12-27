@@ -17,6 +17,7 @@ const C = require('../core/game-core.js')
 const buildVM = require('./view-model.js')
 const buildPlannerVM = require('./planner-view.js')
 const { withRunStats, emptyRunStats } = require('./run-stats.js')
+const I = require('./interrupt.js')
 const A = require('./save-adapter.js')
 
 // ── 存档层：转交 adapter（按统一 userId 隔离，未登录时键名与历史一致）──
@@ -118,6 +119,12 @@ let plannerMsg = null
 let plannerLast = null
 let plannerTimer = null
 let plannerAlive = false
+// T3：纯 UI 态（不进 GameState / 存档）；对话树、手动路径卡、排班打断卡与续跑回调
+let dialogue = null            // { treeId, view, settled }
+let manualInterrupt = null     // { id, title, nodeCount }
+let plannerInterrupt = null    // InterruptCard | null
+let plannerDecision = null     // (v: 'chat'|'skip'|'pause'|'push') => void
+let plannerAfterDialogue = null
 
 function loadLastPlan() {
   try {
@@ -136,16 +143,27 @@ function resetPlanner() {
   if (plannerTimer) { clearTimeout(plannerTimer); plannerTimer = null }
   plannerOpen = false; plannerSteps = []; plannerRun = null
   plannerFast = false; plannerMsg = null
+  plannerInterrupt = null; plannerDecision = null; plannerAfterDialogue = null
+}
+
+/** 手动路径时段边界对话卡：只走对话树，不碰数值边界；跨天/结局/事件/叙事弹窗优先 */
+function manualDialogueCard(before, after) {
+  if (before.day !== after.day || after.ending || after.pendingEvent || after.pendingNarrative) return null
+  if (before.slot === after.slot) return null
+  const d = I.pickInterrupt(after, I.readDismissed(after.day).ids)
+  if (!d) return null
+  I.markInterrupted(after.day, d.id)
+  return { id: d.id, title: d.title, nodeCount: d.nodeCount }
 }
 
 function subscribe(fn) { listeners.push(fn); return () => { listeners = listeners.filter(x => x !== fn) } }
 function emit() {
   const vm = buildVM({ state, screen, draft, log, lastResult, core: C,
-                       panels, creditTab, activityTab, showLocked })
+                       panels, creditTab, activityTab, showLocked, dialogue, manualInterrupt })
   vm.planner = plannerOpen && state
     ? buildPlannerVM({ state, steps: plannerSteps, run: plannerRun, fast: plannerFast,
                        msg: plannerMsg, lastPlan: plannerLast, core: C,
-                       busy: C.activityBusyLabel(state) })
+                       busy: C.activityBusyLabel(state), interrupt: plannerInterrupt })
     : null
   listeners.forEach(fn => fn(vm))
 }
@@ -255,6 +273,10 @@ function doAction(placeId, interiorId, spotId, actionId) {
   const extra = tick.om !== 0
     ? [{ day: before.day, text: tick.om < 0 ? '给老家寄了生活费。' : '老家寄钱来了。',
          note: `每月固定 ${tick.om > 0 ? '+' : '−'}¥${Math.abs(tick.om).toLocaleString()}`, ok: true }] : []
+  if (result.ok && !plannerOpen && !manualInterrupt) {
+    const card = manualDialogueCard(before, st)
+    if (card) manualInterrupt = card
+  }
   commit(st, {
     action: result.ok,
     log: [line, ...extra],
@@ -273,6 +295,10 @@ function doRoadAct(roadId, actionId) {
   const tick = originTick(r)
   const st = withDayEvent(tick.st, before.day)
   const dm = st.money - before.money - tick.om
+  if (result.ok && !plannerOpen && !manualInterrupt) {
+    const card = manualDialogueCard(before, st)
+    if (card) manualInterrupt = card
+  }
   commit(st, {
     action: result.ok,
     log: [{ day: before.day, text: result.text, note: result.note, ok: result.ok, dm }],
@@ -346,11 +372,14 @@ function dismissResult() { commit(null, { result: null, save: false }) }
 function acknowledgeSettlement() { if (state) commit({ ...state, lastSettlement: null }) }
 function toast(text, note) { commit(null, { result: { text, note }, save: false }) }
 function continueGame() { if (state) commit(null, { screen: 'game', save: false }) }
-function gotoScreen(sc) { if (sc !== 'game') resetPlanner(); commit(null, { screen: sc, save: false }) }
+function gotoScreen(sc) {
+  if (sc !== 'game') { resetPlanner(); dialogue = null; manualInterrupt = null }
+  commit(null, { screen: sc, save: false })
+}
 function restart() {
   clearSave(); state = null; log = []; lastResult = null
   panels = { credit: false, activity: false }; creditTab = 'recharge'; activityTab = 'acts'; showLocked = false
-  resetPlanner()
+  resetPlanner(); dialogue = null; manualInterrupt = null
   commit(null, { screen: 'start', save: false, clearLog: true })
 }
 
@@ -404,6 +433,7 @@ function claimWeeklyGoal(goalId) {
 function togglePlanner(v) {
   const next = v === undefined ? !plannerOpen : !!v
   if (!next && plannerRun && plannerRun.status === 'running') return
+  if (!next) { plannerInterrupt = null; plannerDecision = null; plannerAfterDialogue = null }
   if (next && state) {
     const busy = C.activityBusyLabel(state)
     if (busy) { toast(busy, '当前仅可查看，不能执行。'); return }
@@ -489,6 +519,36 @@ function plannerExec() {
   plannerAlive = true
   commit(null, { save: false })
 
+  const scheduleNext = k => {
+    if (!plannerAlive || !plannerOpen) return
+    plannerTimer = setTimeout(() => step(k), plannerFast ? FAST_DELAY : STEP_DELAY)
+  }
+  const resumeAfter = i => {
+    if (i + 1 < plan.length) scheduleNext(i + 1)
+    else plannerFinish(plan, base)
+  }
+  // T3：时段边界 → 打断卡（数值边界替换首张卡，其次已解锁对话树；1 次/日，不改 GameState、不消耗随机数）
+  const maybeInterrupt = (cur, after, i) => {
+    const dismissed = I.readDismissed(after.day)
+    const stepSlot = pre.steps[i] ? pre.steps[i].slot : cur.slot
+    const nextSlot = i + 1 < plan.length ? (pre.steps[i + 1] ? pre.steps[i + 1].slot : null) : null
+    if (!I.isSlotBoundary(cur, after, stepSlot, nextSlot)) return false
+    const card = I.pickInterruptCard(after, dismissed.ids)
+    if (!card) return false
+    I.markInterrupted(after.day, card.id)
+    plannerInterrupt = card
+    plannerDecision = decision => {
+      if (!plannerAlive || !plannerOpen) return
+      if (card.kind === 'dialogue' && decision === 'chat') {
+        openDialogue(card.id)
+        plannerAfterDialogue = () => resumeAfter(i)
+      } else {
+        resumeAfter(i)
+      }
+    }
+    commit(null, { save: false })
+    return true
+  }
   const step = i => {
     if (!plannerAlive || !plannerOpen) return
     const ref = plan[i]
@@ -517,11 +577,8 @@ function plannerExec() {
       plannerFinish(plan, base)
       return
     }
-    if (i + 1 < plan.length) {
-      plannerTimer = setTimeout(() => step(i + 1), plannerFast ? FAST_DELAY : STEP_DELAY)
-    } else {
-      plannerFinish(plan, base)
-    }
+    if (maybeInterrupt(cur, after, i)) return
+    resumeAfter(i)
   }
   plannerTimer = setTimeout(() => step(0), 16)
 }
@@ -536,10 +593,64 @@ function plannerReplan() {
   commit(null, { save: false })
 }
 
+// ── T3 对话树与打断卡（纯 UI 态；终点一次性 applyEffect 结算，中途关闭不结算） ──
+function openDialogue(treeId) {
+  const s = state
+  const tree = C.dialogueById(treeId)
+  if (!s || !tree) return
+  const view = C.dialogueStart(tree, s)
+  if (!view) return
+  dialogue = { treeId, view, settled: false }
+  emit()
+}
+function chooseDialogue(idx) {
+  const s = state
+  if (!s || !dialogue || dialogue.view.done) return
+  const tree = C.dialogueById(dialogue.treeId)
+  if (!tree) return
+  const view = C.dialogueAdvance(tree, s, dialogue.view, idx)
+  if (!view) return
+  if (!view.done) { dialogue = { ...dialogue, view }; emit(); return }
+  // 终点：走 gameCore.applyEffect 的同一套数值闸（等级缩放 / clamp / sceneFlags 幂等）
+  const before = s
+  const st = C.applyEffect(s, view.effects)
+  const dm = st.money - before.money
+  dialogue = { ...dialogue, view, settled: true }
+  commit(st, {
+    log: [{ day: before.day, text: tree.title, note: view.text, ok: true, dm }],
+    result: { text: tree.title, note: view.text, dm, after: st.money, ok: true },
+  })
+}
+function closeDialogue() {
+  dialogue = null
+  const cb = plannerAfterDialogue
+  plannerAfterDialogue = null
+  emit()
+  if (cb) cb()
+}
+function decideManualInterrupt(v) {
+  const card = manualInterrupt
+  if (!card) return
+  manualInterrupt = null
+  emit()
+  if (v === 'chat') openDialogue(card.id)
+}
+function decidePlannerInterrupt(v) {
+  const fn = plannerDecision
+  plannerDecision = null
+  plannerInterrupt = null
+  emit()
+  if (fn) fn(v)
+}
+function openActivityDialogue(treeId) {
+  closePanels()
+  openDialogue(treeId)
+}
+
 module.exports = {
   init, hasSave, canContinue, subscribe,
   getVM: () => buildVM({ state, screen, draft, log, lastResult, core: C,
-                         panels, creditTab, activityTab, showLocked }),
+                         panels, creditTab, activityTab, showLocked, dialogue, manualInterrupt }),
   startCreate, setName, setGender, setStartCard, rollOrigin, adjAttr, confirmCreate,
   doAction, doRoadAct, resolveEventChoice, resolveNarrativeChoice, resolveStoryBeatChoice,
   chainStep, chainExit, advanceSlot, forceEndDay, allocPoint, navigate,
@@ -548,5 +659,7 @@ module.exports = {
   doRecharge, doRedeem, claimWeeklyGoal,
   togglePlanner, plannerAdd, plannerRemove, plannerClear, plannerUseLast,
   plannerExec, plannerFastForward, plannerReplan,
+  openDialogue, chooseDialogue, closeDialogue, decideManualInterrupt,
+  decidePlannerInterrupt, openActivityDialogue,
   getState: () => state,
 }

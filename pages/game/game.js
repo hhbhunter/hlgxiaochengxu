@@ -8,7 +8,7 @@ Page({
     beats: [], modal: null, chain: null, toast: null, log: [],
     theme: 'day', canNextSlot: false, placesText: '', hasMultiFloor: false,
     panels: { credit: false, activity: false }, credit: null, activity: null,
-    planner: null,
+    planner: null, dialogue: null, manualInterrupt: null,
   },
 
   onLoad() {
@@ -46,6 +46,7 @@ Page({
       placesText: vm.placesText, hasMultiFloor: vm.hasMultiFloor,
       panels: vm.panels, credit: vm.credit, activity: vm.activity,
       planner: vm.planner || null,
+      dialogue: vm.dialogue || null, manualInterrupt: vm.manualInterrupt || null,
     })
     this.scheduleToast(vm.toast)
   },
@@ -202,4 +203,19 @@ Page({
   onPlannerExec() { E.plannerExec() },
   onPlannerFast() { E.plannerFastForward() },
   onPlannerReplan() { E.plannerReplan() },
+
+  // ── T3 对话树与打断卡 ──
+  onOpenActivityDialogue(e) {
+    const act = this.data.activity
+    if (act && act.busy) return
+    E.openActivityDialogue(e.currentTarget.dataset.tree)
+  },
+  onDialogueChoice(e) { E.chooseDialogue(Number(e.currentTarget.dataset.idx)) },
+  onCloseDialogue() { E.closeDialogue() },
+  onManualChat() { E.decideManualInterrupt('chat') },
+  onManualSkip() { E.decideManualInterrupt('skip') },
+  onPlannerChat() { E.decidePlannerInterrupt('chat') },
+  onPlannerSkip() { E.decidePlannerInterrupt('skip') },
+  onPlannerPause() { E.decidePlannerInterrupt('pause') },
+  onPlannerPush() { E.decidePlannerInterrupt('push') },
 })

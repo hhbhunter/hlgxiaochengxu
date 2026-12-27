@@ -49,17 +49,18 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 
 | 脚本 | 覆盖 |
 |---|---|
-| `sync-core.mjs` | 打包 + 产物 require 冒烟 + 平台 API 残留检查；`core-entry.ts` 现含 `src/config/origins.json` 与 `startCards.json` 内联 |
+| `sync-core.mjs` | 打包 + 产物 require 冒烟 + 平台 API 残留检查；`core-entry.ts` 现含 `src/config/origins.json`、`startCards.json` 与 3 份 `src/config/dialogue/*.json` 内联 |
 | `smoke-engine.mjs` | wx 存储 stub 下跑完整一局：创建流（含起手卡三选一）→ 行动 → 事件 → 跨天 → 第 240 天终局 → 存档往返 → 重启清档（23 项） |
 | `verify-vm.mjs` | 遍历 start/create/game/积分面板三栏/活动中心两 tab/结算/事件/链/节拍/结局 所有状态，检查 VM 无函数、无 undefined（27 项） |
-| `verify-native.mjs` | 原生工程静态自检：JSON 合法性 / pages 与文件对应 / require 路径 / WXML 标签配对 / WXSS 兼容（无 inset、grid、background-image）/ WXML 内平台 API 残留 / bindtap、catchtap 方法齐全（119 项） |
+| `verify-native.mjs` | 原生工程静态自检：JSON 合法性 / pages 与文件对应 / require 路径 / WXML 标签配对 / WXSS 兼容（无 inset、grid、background-image）/ WXML 内平台 API 残留 / bindtap、catchtap 方法齐全（122 项） |
 | `verify-p0-ui.mjs` | 体验层对齐端到端：充值 → 技能/道具/AP 兑换 → 活动中心 2 tab 与 C3 排序 → 前往/就地执行/锁定只读 → 周目标领取与日闸 → 阻塞态禁开 → A3 旁白透传 → 行动卡效果预览/完成时刻/上班预警（对齐 H5 ActionCard）→ 点遮罩关闭 / 积分面板重开保留 tab / 两列充值档 → 积分红线（54 项） |
 | `audit-flow.mjs` | 可玩性与动线巡检：按真实页面入口逐帧点击（不用 forceEndDay 捷径），覆盖冷启动、导航、楼层、行动、弹窗出口、收工结算、结局、异常入口、存档容错、节拍归属、关键反馈可见性（76 项） |
 | `verify-save-adapter.mjs` | 存档适配器契约：历史键兼容 / 快照轮转与损坏回退 / userId 隔离 / clear 范围 / 注入实现选路 / 默认零副作用（23 项） |
 | `set-appid.mjs --check` | 校验 project.config.json 与 utils/app-config.js 的 AppID 一致、是否具备登录条件（不编造凭据，游客模式不算失败） |
-| `verify-cloud-adapter.mjs` | 云存档契约：默认零副作用 / 两阶段绑定与同手机号同 userId / 同步 adapter 签名 / 预取与老档导入 / flush 的 CAS(rev) / 409 二选一 / clear 与 disable（36 项） |
+| `verify-cloud-adapter.mjs` | 云存档契约：默认零副作用 / 两阶段绑定与同手机号同 userId / 同步 adapter 签名 / 预取与老档导入 / flush 的 CAS(rev) / 409 二选一 / clear 与 disable（38 项） |
 | `verify-planner.mjs` | T1 今日排班表：首屏零开销 / 可排池与 `planPool` 同源 / 投影与移除回退 / 阻塞态禁开 / 执行今天与手动逐次 `doAction` 同种子 27 字段全等 / 逐步落盘 / 照常过日子不结算（19 项） |
 | `verify-t2.mjs` | T2 起手卡 + 结局账单卡：建号三选一与禁提交 / 三卡初始边界与落盘 / commit 统一流水与日结拆账 / legacy / 5 结局文案同源 / 旧档「无流水」不推算 / 建号与复制按钮事件转发（24 项） |
+| `verify-t3.mjs` | T3 对话树前移 + 打断卡：3 树同源与 `validateDialogue` / 解锁判据 ≡ `dialogueStart` / 活动中心入口与终点一次性结算 / 手动跨时段对话卡（聊聊/先干活）/ 排班数值边界卡（burn·meaning·sleepDebt 与对话替换优先）/ 1 次/日共用锁 / 页面层事件转发（33 项） |
 
 这些脚本在 Node 端跑，不依赖微信开发者工具。
 
@@ -101,8 +102,8 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 - **同源**：`build/core-entry.ts` 追加导出 H5 `src/planner/planCore.ts` 的 `projectPlan / planPool / checkStep / canAppend / resolveRef / toRef / PLAN_SKILLED_RUNS`；重跑 `sync-core.mjs` 后 `core/game-core.js` 220537 bytes（去 banner 218034 bytes），H5 `sync-guard --core-only` PASS。规则层零改动，H5 源码未动。
 - **编排与视图**：`utils/game-engine.js` 加纯 UI 态 `plannerOpen / plannerSteps / plannerRun / plannerFast / plannerMsg / plannerLast`，提供 `togglePlanner / plannerAdd / plannerRemove / plannerClear / plannerUseLast / plannerExec / plannerFastForward / plannerReplan`；`utils/planner-view.js` 仅在面板打开时派生（首屏零开销），`pages/game` HUD 加「排班」入口与弹层，WXSS 按原生兼容口径编写。
 - **口径**：执行今天按序走同一条 `doAction → runAction` 链路，每步落盘，失败停步；「照常过日子」只复制不结算，上次排班存 `wx.getStorageSync('hlg.dayPlanner.last')`；阻塞态（`activityBusyLabel`）禁开；步间等待 420ms / 快进 40ms，与 H5 一致。
-- **明确边界**：本轮只移植 H5 T1 初版，T3 的时段边界对话打断卡与数值边界预警卡尚未接入小程序；T2 起手卡与结局账单卡已于 2026-12-27 移植（见下节）。
-- **验证**：`build/verify-planner.mjs` **19/19**（含同存档同种子 27 字段等价）；`verify-native` 119/119、`verify-vm` 27/27、`smoke-engine` 23/23、`verify-p0-ui` 54/54、`verify-save-adapter` 23/23、`verify-cloud-adapter` 38/38、`audit-flow` 76/76 全过。
+- **明确边界**：本轮只移植 H5 T1 初版；T2 起手卡与结局账单卡于 2026-12-27 移植（见下节），T3 对话树与打断卡同日移植（见再下节）。
+- **验证**：`build/verify-planner.mjs` **19/19**（含同存档同种子 27 字段等价）；`verify-native` 122/122、`verify-vm` 27/27、`smoke-engine` 23/23、`verify-p0-ui` 54/54、`verify-save-adapter` 23/23、`verify-cloud-adapter` 38/38、`audit-flow` 76/76 全过。
 
 ## T2 起手卡 + 结局账单卡移植（2026-12-27）
 
@@ -110,6 +111,14 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 - **编排与视图**：新增 `utils/run-stats.js` 复刻 H5 `src/store/runStats.ts`（编排层统计，不进 core-entry），在 `utils/game-engine.js` 的 `commit()` 统一包一次 `withRunStats`（`doAction` / `doRoadAct` 传 `action: result.ok`）；建号 `draft.startCard` + `setStartCard` + `confirmCreate` 调 `C.applyStartCard` 并写 `runStats` 初值（`maxBurn=st.burn`），未选禁提交。`utils/view-model.js` 输出起手卡三选一与 `core.buildEndingCard(s)` 的账单行/结局正文/复制文案；`pages/create` 加起手卡区块，`pages/ending` 渲染账单卡与「复制结局文案」（`wx.setClipboardData`）。
 - **偏差（如实）**：小程序首版**未做 Canvas 2D 导出 PNG**，改为「账单卡页面卡片 + 一键复制纯文本」；与 H5 的 720×960 PNG 导出不等价，如需同款 PNG 需补 Canvas 2D 节点与 `wx.canvasToTempFilePath`。结局正文改用 `ENDING_TEXTS`（与 H5 同源），替换小程序旧版 `ENDINGS` 短句与统一引文。
 - **验证**：新增 `build/verify-t2.mjs` **24/24**；小程序 9 套校验合计 **403/403 PASS**（native 119、vm 27、smoke 23、p0-ui 54、save-adapter 23、cloud-adapter 38、audit-flow 76、planner 19、t2 24）；`set-appid --check` 游客模式一致；H5 `sync-guard --core-only` PASS。
+
+## T3 对话树前移 + 打断卡移植（2026-12-27）
+
+- **同源**：`build/core-entry.ts` 追加导出 H5 `src/core/dialogue.ts` 解释器与 3 份 `src/config/dialogue/*.json`（由 esbuild 内联），复刻 `dialogueById / speakerName / dialogueEntries`；重跑 `sync-core.mjs` → `core/game-core.js` 248958 bytes（去 banner 246455 bytes，144 exports），H5 `sync-guard --core-only` PASS，`src/core/*` 一行未改。
+- **编排与视图**：新增 `utils/interrupt.js` 复刻 H5 `src/dialogue/interrupt.ts`（`isSlotBoundary / pickInterrupt / boundaryWarnings / pickInterruptCard / readDismissed / markInterrupted`），1 次/日锁键名沿用 `hlg.dayPlanner.dialogue`，存储换为 `wx.getStorageSync / setStorageSync`。`utils/game-engine.js` 加纯 UI 态 `dialogue / manualInterrupt / plannerInterrupt`：手动 `doAction / doRoadAct` 跨时段弹对话卡（只走 `pickInterrupt`，不弹数值预警卡）；排班 `plannerExec` 每步成功后判时段边界，弹卡即暂停定时器，选完再续跑（「聊聊」等对话弹窗收起后续跑）。对话终点走同一 `C.applyEffect` + `commit()` 的 `withRunStats`，中途关闭不结算。
+- **页面层**：`pages/game` 活动中心「有话要说」入口、手动二选一卡、排班数值预警/对话卡（z-index 60）与对话弹窗（z-index 70），WXSS 遵守原生约束；关闭排班面板时清打断卡与续跑回调。
+- **偏差（如实）**：无 Canvas/浏览器遮罩点击关闭，对话弹窗提供显式「✕ 收起对话」按钮；1 次/日锁在小程序 wx storage，与 H5 本地存储环境隔离，键名相同。
+- **验证**：新增 `build/verify-t3.mjs` **33/33**；小程序 10 套校验合计 **439/439 PASS**（native 122、vm 27、smoke 23、p0-ui 54、save-adapter 23、cloud-adapter 38、audit-flow 76、planner 19、t2 24、t3 33）；`set-appid --check` 游客模式一致；H5 `sync-guard --core-only` PASS。
 
 ## 已知边界（本轮 MVP）
 
@@ -135,11 +144,12 @@ hlg-miniprogram/
 │   ├── game-engine.js                ← 编排层（存档 + 动作）
 │   ├── view-model.js                 ← 视图模型派生
 │   ├── planner-view.js               ← 今日排班表 VM（T1）
-│   └── run-stats.js                  ← 整局累计流水（T2）
+│   ├── run-stats.js                  ← 整局累计流水（T2）
+│   └── interrupt.js                  ← 对话/数值打断判定（T3）
 ├── pages/
 │   ├── index/    开始 / 继续
 │   ├── create/   角色创建（出身/属性/起手卡）
-│   ├── game/     HUD + 地点 + 行动 + 弹窗 + 链 + 节拍 + 日志
+│   ├── game/     HUD + 地点 + 行动 + 弹窗 + 排班/对话打断 + 链 + 节拍 + 日志
 │   └── ending/   结局
 ├── build/                           ← 【本目录】同步与校验脚本（不进包）
 └── project.config.json

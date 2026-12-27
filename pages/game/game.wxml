@@ -242,6 +242,14 @@
       </view>
       <block wx:if="{{activity.tab === 'acts'}}">
         <text class="panel-busy" wx:if="{{activity.busy}}">{{activity.busy}}。当前仅可查看，不能执行。</text>
+        <view class="act-dialogues" wx:if="{{activity.dialogues.length > 0}}">
+          <text class="panel-sub">有话要说（{{activity.dialogues.length}}）</text>
+          <view class="act-dlg-btn {{activity.busy ? 'dis' : ''}}" wx:for="{{activity.dialogues}}" wx:key="id"
+                data-tree="{{item.id}}" bindtap="onOpenActivityDialogue">
+            <view class="panel-txt"><text class="panel-name">{{item.title}}</text><text class="panel-desc">{{item.nodeCount}} 节点 · 剧情对话</text></view>
+            <text class="act-dlg-go">去聊聊 →</text>
+          </view>
+        </view>
         <text class="panel-note">只列真实判据结果：当前地点可直接执行，异地只能「前往」，不绕过通勤与打卡。0 AP 风味行动排在前面。</text>
         <text class="panel-sub">当前地点 · {{activity.hereName}}（{{activity.hereCount}}）</text>
         <text class="panel-empty" wx:if="{{!activity.hereCards.length}}">此刻此地没有可做的事，换个时段或地点看看。</text>
@@ -357,6 +365,41 @@
     </view>
   </view>
 
+  <!-- ── 排班打断卡（T3：数值预警 / 对话卡，盖在排班面板之上） ── -->
+  <view class="overlay int-overlay" wx:if="{{planner && planner.interrupt}}" catchtap="onMaskStop">
+    <view class="int-card {{planner.interrupt.kind === 'boundary' ? 'int-warn' : ''}}" data-kind="{{planner.interrupt.kind}}">
+      <text class="int-tag">{{planner.interrupt.tag}}</text>
+      <text class="int-title">{{planner.interrupt.title}}</text>
+      <view class="int-warns" wx:if="{{planner.interrupt.kind === 'boundary'}}">
+        <view class="int-warn-row" wx:for="{{planner.interrupt.warnings}}" wx:key="key">
+          <text class="int-val">{{item.valueLabel}}</text><text class="int-warn-text">{{item.text}}</text>
+        </view>
+      </view>
+      <text class="int-body">{{planner.interrupt.body}}</text>
+      <view class="int-acts row" wx:if="{{planner.interrupt.kind === 'boundary'}}">
+        <view class="int-btn primary" bindtap="onPlannerPause">停一下</view>
+        <view class="int-btn" bindtap="onPlannerPush">继续撑</view>
+      </view>
+      <view class="int-acts row" wx:else>
+        <view class="int-btn primary" bindtap="onPlannerChat">聊聊</view>
+        <view class="int-btn" bindtap="onPlannerSkip">先干活</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ── 手动路径打断卡（T3：只走对话树，不弹数值预警） ── -->
+  <view class="overlay int-overlay mi-overlay" wx:if="{{manualInterrupt}}" catchtap="onMaskStop">
+    <view class="int-card" data-tree="{{manualInterrupt.id}}">
+      <text class="int-tag">有话要说</text>
+      <text class="int-title">{{manualInterrupt.title}}</text>
+      <text class="int-body">走到时段边界，有人想跟你聊两句。聊聊会打开对话，先干活不结算、保留解锁，今天不再打断。</text>
+      <view class="int-acts row">
+        <view class="int-btn primary" bindtap="onManualChat">聊聊</view>
+        <view class="int-btn" bindtap="onManualSkip">先干活</view>
+      </view>
+    </view>
+  </view>
+
   <!-- ── 链演出（全屏覆盖） ── -->
   <view class="overlay" wx:if="{{chain}}">
     <view class="chain-box">
@@ -401,6 +444,32 @@
         <view class="modal-choice" wx:for="{{modal.choices}}" wx:key="idx" data-kind="{{modal.kind}}" data-idx="{{item.idx}}" bindtap="onChoice">{{item.label}}</view>
       </view>
     </block>
+  </view>
+
+  <!-- ── 对话树弹窗（T3：层级最高，终点一次性结算） ── -->
+  <view class="overlay dlg-overlay" wx:if="{{dialogue}}" catchtap="onMaskStop">
+    <view class="dlg-box" data-tree="{{dialogue.treeId}}">
+      <text class="modal-kicker">剧情 · {{dialogue.title}}</text>
+      <text class="dlg-speaker">{{dialogue.speaker}}</text>
+      <text class="dlg-trail">{{dialogue.trailText}}</text>
+      <text class="modal-body">{{dialogue.text}}</text>
+      <block wx:if="{{!dialogue.done}}">
+        <view class="dlg-choice" wx:for="{{dialogue.choices}}" wx:key="idx"
+              data-idx="{{item.idx}}" bindtap="onDialogueChoice">
+          <text class="dlg-choice-text">{{item.text}}</text>
+          <text class="dlg-choice-eff" wx:if="{{item.effText}}">{{item.effText}}</text>
+        </view>
+        <text class="dlg-hidden" wx:if="{{dialogue.hiddenCount > 0}}">另有 {{dialogue.hiddenCount}} 个选项当前条件未满足</text>
+        <text class="dlg-hint">{{dialogue.hint}}</text>
+      </block>
+      <block wx:else>
+        <text class="dlg-effect">本段结果 · {{dialogue.effectText}}</text>
+        <text class="dlg-hint">{{dialogue.hint}}</text>
+        <view class="int-btn primary dlg-close" bindtap="onCloseDialogue">收起</view>
+      </block>
+      <text class="dlg-source" wx:if="{{dialogue.source}}">文案出处：{{dialogue.source}}</text>
+      <text class="dlg-x" bindtap="onCloseDialogue">✕ 收起对话</text>
+    </view>
   </view>
 </view>
 

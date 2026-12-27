@@ -13,7 +13,7 @@ const fmtMoney = n => {
   return n === 0 ? '¥0' : `${n > 0 ? '+' : '−'}¥${fmtNum(a)}`
 }
 
-module.exports = function buildPlannerVM({ state, steps, run, fast, msg, lastPlan, core, busy }) {
+module.exports = function buildPlannerVM({ state, steps, run, fast, msg, lastPlan, core, busy, interrupt }) {
   const C = core
   const viewPlan = run ? run.plan : steps
   const viewBase = run ? run.base : state
@@ -77,6 +77,19 @@ module.exports = function buildPlannerVM({ state, steps, run, fast, msg, lastPla
   const stopMsg = run && run.status === 'stopped' ? (run.msg || '排班中断。') : ''
   const footMsg = doneMsg || stopMsg || msg || ''
 
+  // T3 排班打断卡：数值预警（停一下/继续撑）与对话卡（聊聊/先干活），与 H5 DayPlanner 同文案
+  const interruptVM = interrupt ? {
+    kind: interrupt.kind,
+    id: interrupt.id,
+    title: interrupt.title,
+    warnKey: (interrupt.warnings || []).map(w => w.key).join('+'),
+    warnings: (interrupt.warnings || []).map(w => ({ key: w.key, valueLabel: w.valueLabel, text: w.text })),
+    tag: interrupt.kind === 'boundary' ? '数值预警' : '有话要说',
+    body: interrupt.kind === 'boundary'
+      ? '数值越界不会直接结束这一局，只改变接下来的状态与旁白。停一下记下这回事，继续撑照常往下走——排班都会接着跑。'
+      : '走到时段边界，有人想跟你聊两句。聊聊会先暂停排班，走完对话再接着执行；先干活不结算、保留解锁，今天不再打断。',
+  } : null
+
   return {
     day: state.day,
     where: `现在 ${C.SLOTS[state.slot]}（${C.minToHHMM(state.clock)}） · ${C.findPlace(state.place).name}`,
@@ -105,6 +118,7 @@ module.exports = function buildPlannerVM({ state, steps, run, fast, msg, lastPla
     hasLast: !!(lastPlan && lastPlan.steps.length > 0),
     lastText: lastPlan && lastPlan.steps.length > 0
       ? `照常过日子 · 照搬第 ${lastPlan.day} 天（${lastPlan.steps.length} 步）` : '',
+    interrupt: interruptVM,
     hasSteps: viewPlan.length > 0,
     canExec: !run && viewPlan.length > 0 && !busy,
     execText: viewPlan.length > 0 ? `执行今天（${viewPlan.length} 步）` : '执行今天',

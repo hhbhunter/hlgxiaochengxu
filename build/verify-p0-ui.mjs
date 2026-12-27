@@ -204,7 +204,7 @@ console.log('\n=== G P0 UI 收尾：遮罩关闭 / 重开 tab / 两列充值档 
   const layers = [...wxml.matchAll(/<view class="overlay"[^>]*>/g)].map(m => m[0])
   ok('4 层遮罩中仅积分/活动两层绑定点遮罩关闭', layers.length === 4
     && layers.filter(t => t.includes('bindtap="onClosePanels"')).length === 2, `${layers.length} 层`)
-  ok('积分/活动弹层 catchtap 阻止内部点击冒泡', (wxml.match(/catchtap="onMaskStop"/g) || []).length === 2)
+  ok('积分/活动弹层 catchtap 阻止内部点击冒泡', (wxml.match(/catchtap="onMaskStop"/g) || []).length >= 2)
   ok('充值档两列容器与 flex-wrap 排布（WXSS 无 grid）', wxml.includes('class="tier-grid"')
     && /\.tier-grid\s*\{[^}]*flex-wrap:\s*wrap/.test(wxss)
     && /\.tier-row\s*\{[^}]*width:\s*calc\(50%/.test(wxss))

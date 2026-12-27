@@ -261,6 +261,10 @@ function buildActivityView(core, s, tab, showLocked) {
 
   return {
     tab,
+    // T3：活动中心顶部「有话要说」直达入口（判据与 dialogueStart 同源）
+    dialogues: core.dialogueEntries(s).filter(e => e.unlocked).map(e => ({
+      id: e.id, title: e.title, nodeCount: e.nodeCount,
+    })),
     hereCount: here.length,
     elsewhereCount: elsewhere.length,
     lockedCount: locked.length,
@@ -286,9 +290,56 @@ function buildActivityView(core, s, tab, showLocked) {
   }
 }
 
+/** T3 对话树与手动打断卡 VM（与 H5 DialogueModal / ManualInterrupt 同口径） */
+const DIALOGUE_KEY_LABEL = {
+  exp: '经验', money: '存款', burn: '燃尽', sleep: '睡眠债', meaning: '意义感',
+  rep: '口碑', relWang: '王姐关系', relChen: '老陈关系', relLin: '林菲关系', scene: '场景',
+}
+function setText(core, set) {
+  if (!set) return ''
+  return core.DIALOGUE_SET_KEYS
+    .filter(k => set[k] !== undefined && set[k] !== 0)
+    .map(k => {
+      if (k === 'scene') return `场景 · ${set[k]}`
+      const n = Number(set[k])
+      return `${DIALOGUE_KEY_LABEL[k]} ${n > 0 ? '+' : ''}${n}`
+    })
+    .join(' · ')
+}
+function buildDialogueVM(core, d) {
+  if (!d || !d.view) return null
+  const tree = core.dialogueById(d.treeId)
+  if (!tree) return null
+  const v = d.view
+  return {
+    treeId: tree.id,
+    title: tree.title,
+    nodeId: v.nodeId,
+    speaker: core.speakerName(v.speaker),
+    text: v.text,
+    trailText: `第 ${v.trail.length} 段 · ${v.trail.join(' → ')}`,
+    choices: v.choices.map((c, idx) => ({
+      idx, text: c.text, effText: setText(core, c.set),
+    })),
+    hiddenCount: v.allChoices - v.choices.length,
+    done: !!v.done,
+    settled: !!d.settled,
+    effectText: setText(core, v.effects) || '（无数值变化）',
+    hint: v.done
+      ? (d.settled ? '效果已结算，场景会记住。' : '效果未结算。')
+      : '对话树 JSON 驱动 · 分支效果在收起时一次性结算',
+    source: tree.source || '',
+  }
+}
+function buildManualVM(card) {
+  return card ? {
+    id: card.id, title: card.title, nodeCount: card.nodeCount || 0,
+  } : null
+}
+
 module.exports = function buildVM(ctx) {
   const { state: s, screen, draft, log, lastResult, core,
-          panels, creditTab, activityTab, showLocked } = ctx
+          panels, creditTab, activityTab, showLocked, dialogue, manualInterrupt } = ctx
   const vm = {
     screen,
     hasSave: !!s,
@@ -471,5 +522,8 @@ module.exports = function buildVM(ctx) {
   vm.credit = vm.panels.credit ? buildCreditView(core, s, creditTab || 'recharge') : null
   vm.activity = vm.panels.activity
     ? buildActivityView(core, s, activityTab || 'acts', !!showLocked) : null
+  // T3：对话树弹窗与手动路径打断卡（不受 blocked 影响，层级最高）
+  vm.dialogue = buildDialogueVM(core, dialogue)
+  vm.manualInterrupt = buildManualVM(manualInterrupt)
   return vm
 }

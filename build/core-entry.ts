@@ -81,6 +81,45 @@ export {
   ENDING_TEXTS, CROSSROAD_LABEL, buildEndingCard, endingCardText,
 } from '../../huilongguan-repo/src/core/endingCard'
 
+// T3 对话树前移：JSON DSL 解释器（与 H5 同源，规则层零改动）
+import { evalCond } from '../../huilongguan-repo/src/core/dialogue'
+export {
+  DIALOGUE_MAX_STEPS, DIALOGUE_SET_KEYS, validateCond, evalCond, mergeSet,
+  dialogueStart, dialogueAdvance, dialogueEffectKeys, validateDialogue,
+} from '../../huilongguan-repo/src/core/dialogue'
+
+// 三棵树文案与分支：JSON 是唯一真相源（esbuild 自动内联，与 H5 src/dialogue/trees.ts 同源）
+import wangBirthday from '../../huilongguan-repo/src/config/dialogue/wang_birthday.json'
+import linfeiOvertime from '../../huilongguan-repo/src/config/dialogue/linfei_overtime.json'
+import laochenStall from '../../huilongguan-repo/src/config/dialogue/laochen_stall.json'
+
+export const DIALOGUE_TREES = [wangBirthday, linfeiOvertime, laochenStall]
+
+export function dialogueById(id) {
+  if (!id) return null
+  return DIALOGUE_TREES.find(t => t.id === id) || null
+}
+
+const SPEAKERS = {
+  wang: '王姐', linfei: '林菲', laochen: '老陈',
+  chenmo: '陈默', chenmo_inner: '陈默（内心独白）', aside: '旁白',
+}
+
+export function speakerName(id) {
+  return SPEAKERS[id] || id
+}
+
+export function dialogueEntries(s) {
+  return DIALOGUE_TREES.map(t => ({
+    id: t.id,
+    title: t.title,
+    source: t.source,
+    unlocked: !!s && evalCond(t.when, s),
+    whenLabel: t.whenLabel ?? t.when ?? '',
+    nodeCount: t.nodes.length,
+  }))
+}
+
 export { ATTR_NAMES } from '../../huilongguan-repo/src/core/types'
 
 // 出身表 / 起手卡表来自 config JSON（esbuild 自动内联，小程序无需支持 JSON import）
