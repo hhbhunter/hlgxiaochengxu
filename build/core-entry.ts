@@ -74,6 +74,7 @@ export {
   PLAN_SKILLED_RUNS, resolveRef, checkStep, projectPlan, canAppend, planPool, toRef,
   FREE_TRAVEL_ID, isFreeTravelRef, makeFreeTravelRef, checkFreeTravelStep, autoPlan,
 } from '../../huilongguan-repo/src/planner/planCore'
+export { DEFAULT_PLAN, DEFAULT_PLAN_DAY, DEFAULT_PLAN_STEPS, LAST_PLAN_KEY } from '../../huilongguan-repo/src/planner/defaultPlan'
 
 // T2 起手卡 + 结局账单卡：纯函数（规则层不改，与 H5 同源）
 export {

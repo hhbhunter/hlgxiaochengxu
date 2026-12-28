@@ -229,6 +229,8 @@ function confirmCreate() {
   st = C.applyStartCard(st, draft.startCard)
   st = { ...st, runStats: { ...emptyRunStats(), maxBurn: st.burn } }
   state = st
+  // 新档预置默认排班到「照常过日子」；重开档覆盖旧档排班，避免串档
+  storeLastPlan(C.DEFAULT_PLAN)
   commit(null, { screen: 'game' })
 }
 

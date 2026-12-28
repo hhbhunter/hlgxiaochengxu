@@ -58,7 +58,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 | `verify-save-adapter.mjs` | 存档适配器契约：历史键兼容 / 快照轮转与损坏回退 / userId 隔离 / clear 范围 / 注入实现选路 / 默认零副作用（23 项） |
 | `set-appid.mjs --check` | 校验 project.config.json 与 utils/app-config.js 的 AppID 一致、是否具备登录条件（不编造凭据，游客模式不算失败） |
 | `verify-cloud-adapter.mjs` | 云存档契约：默认零副作用 / 两阶段绑定与同手机号同 userId / 同步 adapter 签名 / 预取与老档导入 / flush 的 CAS(rev) / 409 二选一 / clear 与 disable（38 项） |
-| `verify-planner.mjs` | T1 今日排班表：首屏零开销 / 可排池与 `planPool` 同源 / 投影与移除回退 / 阻塞态禁开 / 执行今天与手动逐次 `doAction` 同种子 27 字段全等 / 逐步落盘 / 照常过日子不结算 / 自动排班（生成草稿、步行步骤标记、手动增删、替换原草稿、执行跑完并落盘）（29 项） |
+| `verify-planner.mjs` | T1 今日排班表：首屏零开销 / 可排池与 `planPool` 同源 / 投影与移除回退 / 阻塞态禁开 / 执行今天与手动逐次 `doAction` 同种子 27 字段全等 / 逐步落盘 / 照常过日子不结算 / 自动排班（生成草稿、步行步骤标记、手动增删、替换原草稿、执行跑完并落盘）/ 新档预置默认排班（13 步、照搬执行、重开档覆盖）（35 项） |
 | `verify-t2.mjs` | T2 起手卡 + 结局账单卡：建号三选一与禁提交 / 三卡初始边界与落盘 / commit 统一流水与日结拆账 / legacy / 5 结局文案同源 / 旧档「无流水」不推算 / 建号与复制按钮事件转发（24 项） |
 | `verify-t3.mjs` | T3 对话树前移 + 打断卡：3 树同源与 `validateDialogue` / 解锁判据 ≡ `dialogueStart` / 活动中心入口与终点一次性结算 / 手动跨时段对话卡（聊聊/先干活）/ 排班数值边界卡（burn·meaning·sleepDebt 与对话替换优先）/ 1 次/日共用锁 / 页面层事件转发（33 项） |
 
@@ -103,7 +103,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 - **编排与视图**：`utils/game-engine.js` 加纯 UI 态 `plannerOpen / plannerSteps / plannerRun / plannerFast / plannerMsg / plannerLast`，提供 `togglePlanner / plannerAdd / plannerRemove / plannerClear / plannerUseLast / plannerExec / plannerFastForward / plannerReplan`；`utils/planner-view.js` 仅在面板打开时派生（首屏零开销），`pages/game` HUD 加「排班」入口与弹层，WXSS 按原生兼容口径编写。
 - **口径**：执行今天按序走同一条 `doAction → runAction` 链路，每步落盘，失败停步；「照常过日子」只复制不结算，上次排班存 `wx.getStorageSync('hlg.dayPlanner.last')`；阻塞态（`activityBusyLabel`）禁开；步间等待 420ms / 快进 40ms，与 H5 一致。
 - **明确边界**：本轮只移植 H5 T1 初版；T2 起手卡与结局账单卡于 2026-12-27 移植（见下节），T3 对话树与打断卡同日移植（见再下节）。
-- **验证**：`build/verify-planner.mjs` **29/29**（含同存档同种子 27 字段等价）；`verify-native` 122/122、`verify-vm` 27/27、`smoke-engine` 23/23、`verify-p0-ui` 54/54、`verify-save-adapter` 23/23、`verify-cloud-adapter` 38/38、`audit-flow` 76/76 全过。
+- **验证**：`build/verify-planner.mjs` **35/35**（含同存档同种子 27 字段等价）；`verify-native` 122/122、`verify-vm` 27/27、`smoke-engine` 23/23、`verify-p0-ui` 54/54、`verify-save-adapter` 23/23、`verify-cloud-adapter` 38/38、`audit-flow` 76/76 全过。
 
 ## T2 起手卡 + 结局账单卡移植（2026-12-27）
 
@@ -170,3 +170,10 @@ hlg-miniprogram/
 - **引擎**：`utils/game-engine.js` 新增 `plannerAuto()`（调 `C.autoPlan(state)` 填入 `plannerSteps`，提示已生成步数并可继续 `+ / ✕` 调整，再点替换原草稿）；`plannerExec` 的 `step` 对自由前往步骤走 `checkFreeTravelStep` → `navigate(placeId, interiorId)`（与活动中心「前往」同一 `C.travelTo` 链路），成功则 `done+1` 续跑。
 - **视图**：`utils/planner-view.js` 给步骤加 `free` 标记与「步行 N 分」文案，`autoText`「自动排班 / 重新自动排班」；`pages/game` 底部加按钮（`onPlannerAuto`）与 `.pl-step.free` 样式。
 - **验证**：`verify-planner.mjs` 19→**29/29**；小程序 10 套校验合计 **449/449 PASS**；H5 对应 `core-auto-plan-sim` 94/94、`verify-auto-plan` 22/22。
+
+
+## 新档默认排班（2026-12-28）
+
+- **同源**：`build/core-entry.ts` 追加导出 H5 `src/planner/defaultPlan.ts` 的 `DEFAULT_PLAN / DEFAULT_PLAN_DAY / DEFAULT_PLAN_STEPS / LAST_PLAN_KEY`；重跑 `sync-core.mjs` → `core/game-core.js` **262025 bytes（157 exports）**，`sync-guard --core-only --no-fetch` PASS。
+- **引擎**：`utils/game-engine.js` 的 `confirmCreate` 调 `storeLastPlan(C.DEFAULT_PLAN)`，新档创建即预置第 1 天 13 步默认排班（重开档覆盖旧档，避免串档）；面板「照常过日子」一次照搬，仍可手动增删。
+- **验证**：`verify-planner.mjs` 29→**35/35**；小程序 10 套校验合计 **455/455 PASS**；H5 对应 `core-default-plan-sim` 13/13、`verify-default-plan` 18/18，统一回归 69/69。

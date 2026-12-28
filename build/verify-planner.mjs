@@ -213,5 +213,43 @@ ok('自动排班步骤打勾数 = 步数',
 ok('照常过日子存下本次排班（含自由前往步骤）',
   !!(mem.get('hlg.dayPlanner.last')?.steps || []).some(r => r.actionId === C.FREE_TRAVEL_ID))
 
+
+console.log('\n=== G 新档预置默认排班（照常过日子）===')
+E.startCreate(); E.rollOrigin(); E.setStartCard('local'); E.confirmCreate()
+const defaultLast = mem.get('hlg.dayPlanner.last')
+ok('新档预置默认排班（第 1 天 · 13 步 · 4 步步行）',
+  !!defaultLast && defaultLast.day === 1 && Array.isArray(defaultLast.steps)
+  && defaultLast.steps.length === 13
+  && defaultLast.steps.filter(r => r.actionId === C.FREE_TRAVEL_ID).length === 4
+  && JSON.stringify(defaultLast) === JSON.stringify(C.DEFAULT_PLAN),
+  `${defaultLast?.day} 天 · ${defaultLast?.steps?.length} 步`)
+E.togglePlanner(true)
+ok('面板「照常过日子」显示默认排班',
+  vm.planner.hasLast && vm.planner.lastText.includes('第 1 天') && vm.planner.lastText.includes('13 步'),
+  vm.planner.lastText)
+E.plannerUseLast()
+ok('照搬默认排班 13 步（只复制不结算）',
+  vm.planner.stepCount === 13 && vm.planner.footMsg.includes('已照搬第 1 天的排班'),
+  `${vm.planner.stepCount} 步 · ${vm.planner.footMsg}`)
+E.plannerExec()
+E.plannerFastForward()
+let defDone = false
+for (let i = 0; i < 400; i++) {
+  if (vm.planner && vm.planner.interrupt) E.decidePlannerInterrupt(vm.planner.interrupt.kind === 'boundary' ? 'push' : 'skip')
+  if (vm.planner && vm.planner.running) E.plannerFastForward()
+  if (vm.planner && !vm.planner.running && (vm.planner.footTone === 'ok' || vm.planner.footTone === 'bad')) { defDone = true; break }
+  await sleep(15)
+}
+ok('默认排班执行跑完（13 步全打勾）',
+  defDone && vm.planner.footTone === 'ok'
+  && vm.planner.slots.reduce((n, sl) => n + sl.list.filter(x => x.done).length, 0) === 13,
+  vm.planner.footMsg)
+ok('执行后上次排班保留 13 步（含步行）',
+  (mem.get('hlg.dayPlanner.last')?.steps || []).length === 13
+  && (mem.get('hlg.dayPlanner.last')?.steps || []).some(r => r.actionId === C.FREE_TRAVEL_ID))
+E.startCreate(); E.rollOrigin(); E.setStartCard('study'); E.confirmCreate()
+ok('重开档覆盖旧档排班（不会串档）',
+  JSON.stringify(mem.get('hlg.dayPlanner.last')) === JSON.stringify(C.DEFAULT_PLAN))
+
 console.log(`\n[verify-planner] ${pass} passed, ${fail} failed`)
 if (fail) process.exitCode = 1
