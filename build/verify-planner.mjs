@@ -168,5 +168,50 @@ ok('照搬 5 步且不结算（仍需点执行）',
   && E.getState().ap === baseBefore.ap && E.getState().clock === baseBefore.clock
   && E.getState().money === baseBefore.money)
 
+
+console.log('\n=== F 自动排班（生成后可调整） ===')
+inject({ ...s0, day: 1, slot: 0, clock: 420, ap: 8, place: 'home', interior: 'bedroom', company: 'liangkuo' })
+E.togglePlanner(true)
+ok('初始按钮文案为「自动排班」', vm.planner.autoText === '自动排班' && !vm.planner.autoDisabled)
+E.plannerAuto()
+const autoN = vm.planner.stepCount
+const autoFree = vm.planner.slots.flatMap(sl => sl.list).filter(x => x.free)
+ok('一键生成草稿（1–20 步）并提示可调整',
+  autoN >= 2 && autoN <= 20 && vm.planner.footMsg.includes('已自动生成')
+  && vm.planner.footMsg.includes('可继续用 + / ✕ 调整'), `${autoN} 步 · ${vm.planner.footMsg}`)
+ok('含步行前往步骤（free 标 + 「步行 N 分」文案）',
+  autoFree.length >= 1 && autoFree.every(x => x.name.startsWith('前往 · ') && /步行 \d+ 分/.test(x.detailText)),
+  `${autoFree.length} 步 · ${autoFree[0]?.detailText || ''}`)
+ok('生成后按钮变「重新自动排班」', vm.planner.autoText === '重新自动排班')
+E.plannerRemove(vm.planner.slots.flatMap(sl => sl.list).slice(-1)[0].idx)
+const afterDel = vm.planner.stepCount
+const addKey = (vm.planner.pool.find(x => x.avail) || {}).key
+if (addKey) E.plannerAdd(addKey)
+ok('生成后可手动删一步 / 补一步', afterDel === autoN - 1 && vm.planner.stepCount >= autoN - 1,
+  `${autoN}→${afterDel}→${vm.planner.stepCount}`)
+E.plannerAuto()
+ok('再次自动排班替换原草稿并提示', vm.planner.footMsg.includes('替换了原草稿')
+  && vm.planner.stepCount >= 2, vm.planner.footMsg)
+const autoPlanN = vm.planner.stepCount
+E.plannerExec()
+E.plannerFastForward()
+let autoDone = false
+for (let i = 0; i < 400; i++) {
+  if (vm.planner && vm.planner.interrupt) E.decidePlannerInterrupt(vm.planner.interrupt.kind === 'boundary' ? 'push' : 'skip')
+  if (vm.planner && vm.planner.running) E.plannerFastForward()
+  if (vm.planner && !vm.planner.running && (vm.planner.footTone === 'ok' || vm.planner.footTone === 'bad')) { autoDone = true; break }
+  await sleep(15)
+}
+ok('执行自动排班跑完（含步行步骤）', autoDone && vm.planner.footTone === 'ok', vm.planner.footMsg)
+const autoSave = mem.get('hlg_main')
+ok('执行后存档前进（时钟推进/地点变化）',
+  !!autoSave && (autoSave.clock > 420 || autoSave.place !== 'home'),
+  `clock ${autoSave?.clock} place ${autoSave?.place}`)
+ok('自动排班步骤打勾数 = 步数',
+  vm.planner.slots.reduce((n, s) => n + s.list.filter(x => x.done).length, 0) === autoPlanN,
+  `${autoPlanN} 步`)
+ok('照常过日子存下本次排班（含自由前往步骤）',
+  !!(mem.get('hlg.dayPlanner.last')?.steps || []).some(r => r.actionId === C.FREE_TRAVEL_ID))
+
 console.log(`\n[verify-planner] ${pass} passed, ${fail} failed`)
 if (fail) process.exitCode = 1

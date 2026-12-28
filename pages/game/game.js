@@ -199,6 +199,7 @@ Page({
   onPlannerAdd(e) { E.plannerAdd(e.currentTarget.dataset.key) },
   onPlannerRemove(e) { E.plannerRemove(Number(e.currentTarget.dataset.idx)) },
   onPlannerClear() { E.plannerClear() },
+  onPlannerAuto() { E.plannerAuto() },
   onPlannerUseLast() { E.plannerUseLast() },
   onPlannerExec() { E.plannerExec() },
   onPlannerFast() { E.plannerFastForward() },

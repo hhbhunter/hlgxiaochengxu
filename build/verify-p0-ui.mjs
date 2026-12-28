@@ -101,12 +101,15 @@ E.toggleLocked()
 // 异地「前往」与 H5 活动中心同口径：显式 navigate，不经展示视角
 const goRow = vm.activity.elsewhereGroups.flatMap(g => g.rows).find(r => !r.isRoad && r.placeId !== 'home')
 ok('找到异地可执行项', !!goRow, goRow && goRow.placeId)
-const beforeGo = { day: E.getState().day, clock: E.getState().clock, ap: E.getState().ap }
+const beforeGo = { day: E.getState().day, clock: E.getState().clock, ap: E.getState().ap, place: E.getState().place }
 E.navigate(goRow.placeId, goRow.interiorId)
 E.closePanels()
 ok('前往后地点切换、面板关闭', E.getState().place === goRow.placeId && !vm.panels.activity)
-ok('前往与地图口径 A 一致：不改天/时钟/AP',
-   E.getState().day === beforeGo.day && E.getState().clock === beforeGo.clock && E.getState().ap === beforeGo.ap)
+// 2026-12-27 自由前往：任意地点直接走，按步行距离推进时钟、不扣 AP、不跨天
+const expectGoClock = Math.min(1439, beforeGo.clock + C.placeTravelMin(beforeGo.place, goRow.placeId))
+ok('前往按步行距离推进时钟、不扣 AP',
+   E.getState().clock === expectGoClock && E.getState().ap === beforeGo.ap && E.getState().day === beforeGo.day,
+   `clock ${beforeGo.clock}→${E.getState().clock}（期望 ${expectGoClock}） AP ${beforeGo.ap}→${E.getState().ap}`)
 
 console.log('\n=== D 周目标 tab 与领取日闸 ===')
 E.togglePanel('activity', true)

@@ -471,13 +471,18 @@ module.exports = function buildVM(ctx) {
   // ── 地点导航列表（对齐 H5 地图清单：标解锁/营业/当前） ──
   vm.placesText = `去别处（${core.PLACES.length} 个地点）`
   vm.hasMultiFloor = place.interiors.length > 1
-  vm.places = core.PLACES.map(p => ({
-    id: p.id, name: p.name, region: p.region,
-    unlocked: core.placeUnlocked(p, s),
-    open: core.isPlaceOpen(p, s.slot),
-    current: p.id === s.place,
-    hoursText: core.hoursText(p),
-  }))
+  vm.places = core.PLACES.map(p => {
+    const min = p.id === s.place ? 0 : core.placeTravelMin(s.place, p.id)
+    return {
+      id: p.id, name: p.name, region: p.region,
+      unlocked: core.placeUnlocked(p, s),
+      open: core.isPlaceOpen(p, s.slot),
+      current: p.id === s.place,
+      hoursText: core.hoursText(p),
+      // 自由前往：任意地点直接走，按步行距离花时间（0 分钟 = 当前地点）
+      travelText: min > 0 ? `步行 ${min} 分` : '',
+    }
+  })
 
   // ── 街面轻行动 ──
   vm.roads = core.ROAD_ACTS.map(r => ({

@@ -14,7 +14,7 @@ export {
   // 核心状态机
   newGame, runAction, endDay, nextSlot, spendPoint,
   startChain, chainAdvance, chainFinish, chainOptions,
-  applyEffect, pushRoute, beginDayEvent, resolveEvent, resolveNarrative,
+  applyEffect, pushRoute, travelTo, beginDayEvent, resolveEvent, resolveNarrative,
   finalizeEnding,
   // 终局常量
   START_MONEY, CROSSROAD_DAY, FINAL_DAY,
@@ -33,6 +33,7 @@ export {
   SLOTS, SLOT_HOURS, AP_MAX, SLOT_START_MIN, DEFAULT_DUR,
   WORK_START_MIN, LATE_WAGE_MULT,
   minToHHMM, actionDur, durLabel, distLabel, modeLabel, actionRate, slotFromClock,
+  placeDistM, placeTravelMin, PLACE_XY,
   effAttr, effAttrs, attrCapOfLevel, rollCheck,
 } from '../../huilongguan-repo/src/core/formulas'
 
@@ -71,6 +72,7 @@ export { REPEAT_MILESTONES, repeatNote, repeatMilestoneCount } from '../../huilo
 // T1 今日排班表：纯投影 / 准入 / 可排池（规则层不改，与 H5 planCore 同源）
 export {
   PLAN_SKILLED_RUNS, resolveRef, checkStep, projectPlan, canAppend, planPool, toRef,
+  FREE_TRAVEL_ID, isFreeTravelRef, makeFreeTravelRef, checkFreeTravelStep, autoPlan,
 } from '../../huilongguan-repo/src/planner/planCore'
 
 // T2 起手卡 + 结局账单卡：纯函数（规则层不改，与 H5 同源）

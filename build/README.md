@@ -58,7 +58,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 | `verify-save-adapter.mjs` | 存档适配器契约：历史键兼容 / 快照轮转与损坏回退 / userId 隔离 / clear 范围 / 注入实现选路 / 默认零副作用（23 项） |
 | `set-appid.mjs --check` | 校验 project.config.json 与 utils/app-config.js 的 AppID 一致、是否具备登录条件（不编造凭据，游客模式不算失败） |
 | `verify-cloud-adapter.mjs` | 云存档契约：默认零副作用 / 两阶段绑定与同手机号同 userId / 同步 adapter 签名 / 预取与老档导入 / flush 的 CAS(rev) / 409 二选一 / clear 与 disable（38 项） |
-| `verify-planner.mjs` | T1 今日排班表：首屏零开销 / 可排池与 `planPool` 同源 / 投影与移除回退 / 阻塞态禁开 / 执行今天与手动逐次 `doAction` 同种子 27 字段全等 / 逐步落盘 / 照常过日子不结算（19 项） |
+| `verify-planner.mjs` | T1 今日排班表：首屏零开销 / 可排池与 `planPool` 同源 / 投影与移除回退 / 阻塞态禁开 / 执行今天与手动逐次 `doAction` 同种子 27 字段全等 / 逐步落盘 / 照常过日子不结算 / 自动排班（生成草稿、步行步骤标记、手动增删、替换原草稿、执行跑完并落盘）（29 项） |
 | `verify-t2.mjs` | T2 起手卡 + 结局账单卡：建号三选一与禁提交 / 三卡初始边界与落盘 / commit 统一流水与日结拆账 / legacy / 5 结局文案同源 / 旧档「无流水」不推算 / 建号与复制按钮事件转发（24 项） |
 | `verify-t3.mjs` | T3 对话树前移 + 打断卡：3 树同源与 `validateDialogue` / 解锁判据 ≡ `dialogueStart` / 活动中心入口与终点一次性结算 / 手动跨时段对话卡（聊聊/先干活）/ 排班数值边界卡（burn·meaning·sleepDebt 与对话替换优先）/ 1 次/日共用锁 / 页面层事件转发（33 项） |
 
@@ -103,7 +103,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 - **编排与视图**：`utils/game-engine.js` 加纯 UI 态 `plannerOpen / plannerSteps / plannerRun / plannerFast / plannerMsg / plannerLast`，提供 `togglePlanner / plannerAdd / plannerRemove / plannerClear / plannerUseLast / plannerExec / plannerFastForward / plannerReplan`；`utils/planner-view.js` 仅在面板打开时派生（首屏零开销），`pages/game` HUD 加「排班」入口与弹层，WXSS 按原生兼容口径编写。
 - **口径**：执行今天按序走同一条 `doAction → runAction` 链路，每步落盘，失败停步；「照常过日子」只复制不结算，上次排班存 `wx.getStorageSync('hlg.dayPlanner.last')`；阻塞态（`activityBusyLabel`）禁开；步间等待 420ms / 快进 40ms，与 H5 一致。
 - **明确边界**：本轮只移植 H5 T1 初版；T2 起手卡与结局账单卡于 2026-12-27 移植（见下节），T3 对话树与打断卡同日移植（见再下节）。
-- **验证**：`build/verify-planner.mjs` **19/19**（含同存档同种子 27 字段等价）；`verify-native` 122/122、`verify-vm` 27/27、`smoke-engine` 23/23、`verify-p0-ui` 54/54、`verify-save-adapter` 23/23、`verify-cloud-adapter` 38/38、`audit-flow` 76/76 全过。
+- **验证**：`build/verify-planner.mjs` **29/29**（含同存档同种子 27 字段等价）；`verify-native` 122/122、`verify-vm` 27/27、`smoke-engine` 23/23、`verify-p0-ui` 54/54、`verify-save-adapter` 23/23、`verify-cloud-adapter` 38/38、`audit-flow` 76/76 全过。
 
 ## T2 起手卡 + 结局账单卡移植（2026-12-27）
 
@@ -123,7 +123,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 ## 已知边界（本轮 MVP）
 
 - **地图**：采用列表式地点/行动清单，未做 canvas 版 SVG 场景重绘（属评估里的「标准档」）。
-- **活动中心「前往」**：与 H5 同口径，显式换地点（`E.navigate`）不经地图预览态，仍属零成本入口；收口需补目的地位移行动或纳入计费（会改动线，未做）。
+- **活动中心「前往」**：与 H5 同口径，显式换地点（`E.navigate`）不经地图预览态；2026-12-27 起按步行距离推进时钟（见下条「自由前往」），不再零成本。
 - **3D 人物**：未迁移（900 行原生 WebGL，对玩法零贡献），按评估建议砍掉。
 - **故事节拍**：走内联卡片（`storyBeatView`），与 H5 的平面图内联卡同源。
 - **当前状态**：统一身份 + 云存档 + 冲突策略的**代码已就绪，未联调**——
@@ -154,3 +154,19 @@ hlg-miniprogram/
 ├── build/                           ← 【本目录】同步与校验脚本（不进包）
 └── project.config.json
 ```
+
+## 自由前往（2026-12-27）
+
+- **同源**：`build/core-entry.ts` 追加导出 H5 `src/core/formulas.ts` 的 `PLACE_XY / placeDistM / placeTravelMin` 与 `gameCore.ts` 的 `travelTo`；重跑 `sync-core.mjs` → `core/game-core.js` 251511 bytes（148 exports），`sync-guard --core-only --no-fetch` PASS。
+- **规则**：任意地点之间直接前往，不限起点、不扣 AP、不看等级锁/营业时段，只按地点间步行距离推进时钟；同地点只切楼层不耗时；到当前公司按到达时刻打卡；跨时段翻 slot。`utils/game-engine.js` 的 `navigate` 改调 `C.travelTo`（地点列表、楼层 tab、活动中心前往共用）。
+- **视图**：`vm.places` 加 `travelText`（如「步行 110 分」，家→龙德），`pages/game` 地点列表 meta 行显示；未解锁地点仍由页面拦截。
+- **验证**：`verify-p0-ui` 的「前往不改时钟」断言改为「按步行距离推进时钟、不扣 AP、不跨天」；小程序 10 套校验 **439/439 PASS**。
+- **2026-12-28 坐标校正**：H5 `PLACE_XY` 龙德 `[8266, 3016]`（家→龙德 8799 m · 110 分）与回龙观生活圈按腾讯地图真实经纬度重算——华联商厦(回龙观店) `[-1569, 739]`、体育公园 `[747, 442]`、北店时代广场 `[110, 254]`；虚构店（便利店/猫咖/自习室）与通勤锚点（站 720 / 西二旗 5046 / 公司 720）不变。随后原「同成街早市·夜市」（`market`）更名「文华市场早市·夜市」，坐标由 `[-20, 1471]` 改为 `[306, 21]`（文华西路 37 号，家→307 m · 4 分）。重跑 `sync-core.mjs` → 251511 bytes（148 exports）；小程序 10 套仍 **439/439 PASS**。
+
+
+## 自动排班（2026-12-28）
+
+- **同源**：`build/core-entry.ts` 追加导出 H5 `src/planner/planCore.ts` 的 `autoPlan / isFreeTravelRef / makeFreeTravelRef / checkFreeTravelStep / FREE_TRAVEL_ID`；重跑 `sync-core.mjs` → `core/game-core.js` **260076 bytes（153 exports）**，`sync-guard --core-only --no-fetch` PASS。
+- **引擎**：`utils/game-engine.js` 新增 `plannerAuto()`（调 `C.autoPlan(state)` 填入 `plannerSteps`，提示已生成步数并可继续 `+ / ✕` 调整，再点替换原草稿）；`plannerExec` 的 `step` 对自由前往步骤走 `checkFreeTravelStep` → `navigate(placeId, interiorId)`（与活动中心「前往」同一 `C.travelTo` 链路），成功则 `done+1` 续跑。
+- **视图**：`utils/planner-view.js` 给步骤加 `free` 标记与「步行 N 分」文案，`autoText`「自动排班 / 重新自动排班」；`pages/game` 底部加按钮（`onPlannerAuto`）与 `.pl-step.free` 样式。
+- **验证**：`verify-planner.mjs` 19→**29/29**；小程序 10 套校验合计 **449/449 PASS**；H5 对应 `core-auto-plan-sim` 94/94、`verify-auto-plan` 22/22。

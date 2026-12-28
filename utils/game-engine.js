@@ -365,8 +365,11 @@ function allocPoint(a) { if (state) commit(C.spendPoint(state, a)) }
 function navigate(placeId, interiorId) {
   const s = state
   if (!s) return
-  const p = C.findPlace(placeId)
-  commit(C.pushRoute({ ...s, place: placeId, interior: interiorId || p.interiors[0].id }, placeId))
+  // 自由前往（2026-12-27）：任意地点之间直接走、不限起点，只按步行距离推进时钟。
+  // 规则（同地点不耗时 / 到公司按到达时刻打卡 / 跨时段翻 slot）全在 core.travelTo，与 H5 同源。
+  const st = C.travelTo(s, placeId, interiorId)
+  if (st === s) return
+  commit(st)
 }
 function dismissResult() { commit(null, { result: null, save: false }) }
 function acknowledgeSettlement() { if (state) commit({ ...state, lastSettlement: null }) }
@@ -467,6 +470,23 @@ function plannerClear() {
   plannerSteps = []; plannerMsg = null
   commit(null, { save: false })
 }
+/** 自动排班（与 H5 DayPlanner 同源）：按当前状态生成草稿，仍可手动增删调整后再执行 */
+function plannerAuto() {
+  if (!state || plannerRun) return
+  const busy = C.activityBusyLabel(state)
+  if (busy) { plannerMsg = `${busy}。先处理完再排班。`; commit(null, { save: false }); return }
+  const refs = C.autoPlan(state)
+  if (!refs.length) {
+    plannerMsg = '当前状态下没有可自动排的步骤，手动排几步或换个时段再试。'
+    commit(null, { save: false })
+    return
+  }
+  const replaced = plannerSteps.length > 0
+  plannerSteps = refs
+  const nFree = refs.filter(C.isFreeTravelRef).length
+  plannerMsg = `已自动生成 ${refs.length} 步${nFree > 0 ? `（含 ${nFree} 步步行前往）` : ''}${replaced ? '，替换了原草稿' : ''}；可继续用 + / ✕ 调整。`
+  commit(null, { save: false })
+}
 /** 照常过日子：逐条重放上次排班，能排几步填几步（不结算，仍需点执行） */
 function plannerUseLast() {
   if (plannerRun || !plannerLast || !state) return
@@ -555,6 +575,21 @@ function plannerExec() {
     const cur = state
     if (!cur) return
     if (cur.ending) { plannerStop(plan, base, i, '这一局已经结束了，排班停止。'); return }
+    if (C.isFreeTravelRef(ref)) {
+      // 自由前往步骤：与活动中心「前往」同一条 navigate → core.travelTo 链路（步行耗时、不扣 AP）
+      const chkF = C.checkFreeTravelStep(cur, ref)
+      const destName = C.findPlace(ref.placeId).name
+      if (!chkF.ok) { plannerStop(plan, base, i, `第 ${i + 1} 步「前往 · ${destName}」做不了：${chkF.reason}`); return }
+      navigate(ref.placeId, ref.interiorId)
+      const afterF = state
+      if (!afterF || afterF === cur || afterF.place !== ref.placeId) {
+        plannerStop(plan, base, i, `第 ${i + 1} 步「前往 · ${destName}」没有走成。`); return
+      }
+      plannerRun = { ...plannerRun, done: i + 1 }
+      commit(null, { save: false })
+      resumeAfter(i)
+      return
+    }
     const r = C.resolveRef(cur, ref)
     if (!r) { plannerStop(plan, base, i, `第 ${i + 1} 步的行动已不存在。`); return }
     const chk = C.checkStep(cur, r)
@@ -657,7 +692,7 @@ module.exports = {
   dismissResult, acknowledgeSettlement, continueGame, gotoScreen, restart,
   togglePanel, closePanels, setCreditTab, setActivityTab, toggleLocked,
   doRecharge, doRedeem, claimWeeklyGoal,
-  togglePlanner, plannerAdd, plannerRemove, plannerClear, plannerUseLast,
+  togglePlanner, plannerAdd, plannerRemove, plannerClear, plannerUseLast, plannerAuto,
   plannerExec, plannerFastForward, plannerReplan,
   openDialogue, chooseDialogue, closeDialogue, decideManualInterrupt,
   decidePlannerInterrupt, openActivityDialogue,

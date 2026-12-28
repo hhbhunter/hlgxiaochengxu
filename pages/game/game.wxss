@@ -225,6 +225,8 @@
 .pl-step { display: flex; flex-wrap: wrap; align-items: center; padding: 8rpx 10rpx; margin-top: 8rpx; background: #f7f9fc; border-radius: 10rpx; font-size: 24rpx; color: #1f2329; }
 .pl-step.done { opacity: .5; }
 .pl-step.cur { border: 1rpx solid #2f6fed; }
+.pl-step.free { background: #eef3ff; border: 1rpx dashed #8fb0ff; }
+.pl-step.free .pl-step-name { color: #2f6fed; }
 .pl-idx { color: #2f6fed; font-weight: 800; font-size: 21rpx; min-width: 30rpx; }
 .pl-step-name { font-weight: 700; }
 .pl-step .pl-meta { flex: 1; text-align: right; }

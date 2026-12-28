@@ -56,7 +56,7 @@
           <text class="nav-flag lock" wx:elif="{{!item.unlocked}}">未解锁</text>
           <text class="nav-flag closed" wx:elif="{{!item.open}}">闭店</text>
         </view>
-        <text class="nav-meta">{{item.region}} · {{item.hoursText}}</text>
+        <text class="nav-meta">{{item.region}} · {{item.hoursText}}{{item.travelText ? ' · ' + item.travelText : ''}}</text>
       </view>
     </view>
 
@@ -340,7 +340,7 @@
           <view class="pl-slot" wx:for="{{planner.slots}}" wx:for-item="sl" wx:key="name">
             <view class="pl-slot-h"><text>{{sl.name}}</text><text class="pl-dim">{{sl.hours}}</text></view>
             <view class="pl-slot-empty" wx:if="{{sl.list.length === 0}}">—</view>
-            <view class="pl-step {{it.done ? 'done' : ''}} {{it.cur ? 'cur' : ''}}" wx:for="{{sl.list}}" wx:for-item="it" wx:key="key">
+            <view class="pl-step {{it.done ? 'done' : ''}} {{it.cur ? 'cur' : ''}} {{it.free ? 'free' : ''}}" wx:for="{{sl.list}}" wx:for-item="it" wx:key="key">
               <text class="pl-idx">{{it.idx + 1}}</text>
               <text class="pl-step-name">{{it.name}}<text class="pl-skill" wx:if="{{it.skilled}}">熟</text></text>
               <text class="pl-meta">{{it.detailText}}</text>
@@ -355,6 +355,7 @@
         <text class="pl-msg tone-{{planner.footTone}}" wx:if="{{planner.footMsg}}">{{planner.footMsg}}</text>
         <view class="pl-acts row">
           <view class="pl-btn" wx:if="{{planner.running}}" bindtap="onPlannerFast">{{planner.fastText}}</view>
+          <view class="pl-btn {{planner.autoDisabled ? 'dis' : ''}}" wx:if="{{!planner.isRun}}" bindtap="onPlannerAuto">{{planner.autoText}}</view>
           <view class="pl-btn" wx:if="{{planner.hasLast && !planner.isRun}}" bindtap="onPlannerUseLast">{{planner.lastText}}</view>
           <view class="pl-btn" wx:if="{{planner.hasSteps && !planner.isRun}}" bindtap="onPlannerClear">清空</view>
           <view class="pl-btn" wx:if="{{planner.isRun && !planner.running}}" bindtap="onPlannerReplan">重新排班</view>
