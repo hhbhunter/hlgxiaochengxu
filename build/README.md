@@ -177,3 +177,8 @@ hlg-miniprogram/
 - **同源**：`build/core-entry.ts` 追加导出 H5 `src/planner/defaultPlan.ts` 的 `DEFAULT_PLAN / DEFAULT_PLAN_DAY / DEFAULT_PLAN_STEPS / LAST_PLAN_KEY`；重跑 `sync-core.mjs` → `core/game-core.js` **262025 bytes（157 exports）**，`sync-guard --core-only --no-fetch` PASS。
 - **引擎**：`utils/game-engine.js` 的 `confirmCreate` 调 `storeLastPlan(C.DEFAULT_PLAN)`，新档创建即预置第 1 天 13 步默认排班（重开档覆盖旧档，避免串档）；面板「照常过日子」一次照搬，仍可手动增删。
 - **验证**：`verify-planner.mjs` 29→**35/35**；小程序 10 套校验合计 **455/455 PASS**；H5 对应 `core-default-plan-sim` 13/13、`verify-default-plan` 18/18，统一回归 69/69。
+
+## 窗户看窗外失败旁白恢复（2026-12-29）
+
+- H5 `src/core/content.ts` 提取 `WINDOW_LOOK_FAIL_NOTE` 作单一数据源，`window-look` 的 `noteFn(s, won)` 在失败时返回 `fail.note`，成功仍按 BURN 三档独白；`gameCore.ts` 未改，A1 轮换池口径不变。
+- 重跑 `sync-core.mjs` → `core/game-core.js` **262227 bytes（157 exports）**，`sync-guard --core-only --no-fetch` PASS；小程序 10 套 **455/455 PASS**，H5 对应 `core-window-note-sim` 27/27、统一回归 70/70。
