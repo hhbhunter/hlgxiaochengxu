@@ -61,6 +61,7 @@ node build/verify-vm.mjs        # 全状态 VM 渲染契约校验
 | `verify-planner.mjs` | T1 今日排班表：首屏零开销 / 可排池与 `planPool` 同源 / 投影与移除回退 / 阻塞态禁开 / 执行今天与手动逐次 `doAction` 同种子 27 字段全等 / 逐步落盘 / 照常过日子不结算 / 自动排班（生成草稿、步行步骤标记、手动增删、替换原草稿、执行跑完并落盘）/ 新档预置默认排班（13 步、照搬执行、重开档覆盖）（35 项） |
 | `verify-t2.mjs` | T2 起手卡 + 结局账单卡：建号三选一与禁提交 / 三卡初始边界与落盘 / commit 统一流水与日结拆账 / legacy / 5 结局文案同源 / 旧档「无流水」不推算 / 建号与复制按钮事件转发（24 项） |
 | `verify-t3.mjs` | T3 对话树前移 + 打断卡：3 树同源与 `validateDialogue` / 解锁判据 ≡ `dialogueStart` / 活动中心入口与终点一次性结算 / 手动跨时段对话卡（聊聊/先干活）/ 排班数值边界卡（burn·meaning·sleepDebt 与对话替换优先）/ 1 次/日共用锁 / 页面层事件转发（33 项） |
+| `verify-window-panel.mjs` | 窗户活动内容弹层（对齐 H5 §5 第 1 项）：主清单 / 活动中心点窗户先弹层不执行 / 成本描述效果预览 / 遮罩与 × 收起 / 点条目才执行 / 限次灰显不执行 / 非窗户行动不受影响 / WXML·WXSS 层级口径（18 项） |
 
 这些脚本在 Node 端跑，不依赖微信开发者工具。
 
@@ -182,3 +183,9 @@ hlg-miniprogram/
 
 - H5 `src/core/content.ts` 提取 `WINDOW_LOOK_FAIL_NOTE` 作单一数据源，`window-look` 的 `noteFn(s, won)` 在失败时返回 `fail.note`，成功仍按 BURN 三档独白；`gameCore.ts` 未改，A1 轮换池口径不变。
 - 重跑 `sync-core.mjs` → `core/game-core.js` **262227 bytes（157 exports）**，`sync-guard --core-only --no-fetch` PASS；小程序 10 套 **455/455 PASS**，H5 对应 `core-window-note-sim` 27/27、统一回归 70/70。
+
+## 窗户活动内容弹层同步（2026-12-30）
+
+- 对齐 H5 `63966b2` §5 第 1 项：`pages/game/game.js` 的 `onAct` / `onActHere` 对 `spot === 'window'` 先调 `openWindowPanel()` 弹「窗户 · 活动内容」浮层（复用 VM 行动卡的 name / apText / durText / finishText / desc / effText / warnText / ok / reason），点条目才 `E.doAction()`；锁定时灰显不执行，点遮罩 / × / 收起按钮关闭，地点或时钟变化时自动收起；其余行动卡单击仍直接执行。
+- `game.wxml` 新增 `.spot-act-mask` / `.spot-act-panel`（z-index 80，高于对话树 70，不占用 `.overlay` 四层计数）；`game.wxss` 配套样式；`core/game-core.js` 未改（259269 bytes 与 H5 `src/core` 一致），限次口径维持 `oncePer:'slot'`。
+- 新增 `build/verify-window-panel.mjs` **18/18**，小程序 11 套合计 **473/473 PASS**；H5 71/71 与双端联调 27/27 不受影响。

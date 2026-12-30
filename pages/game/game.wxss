@@ -273,3 +273,9 @@
 .dlg-close { margin-top: 20rpx; }
 .dlg-source { display: block; font-size: 19rpx; color: #8a93a6; margin-top: 14rpx; line-height: 1.6; }
 .dlg-x { display: block; font-size: 22rpx; color: #8a93a6; margin-top: 20rpx; text-align: right; }
+
+/* ── 窗户活动内容弹层（层级高于对话树，独立于 .overlay 计数） ── */
+.spot-act-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(10,14,24,.72); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 44rpx; box-sizing: border-box; }
+.spot-act-panel { width: 100%; max-height: 86vh; overflow-y: auto; background: #fff; border-radius: 24rpx; padding: 36rpx 32rpx; box-sizing: border-box; }
+.spot-act-panel .modal-title { margin: 0 0 16rpx; }
+.spot-act-panel .act { margin-bottom: 12rpx; }

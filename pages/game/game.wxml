@@ -472,6 +472,37 @@
       <text class="dlg-x" bindtap="onCloseDialogue">✕ 收起对话</text>
     </view>
   </view>
+
+  <!-- ── 窗户活动内容弹层（单击窗户卡先确认，点条目才执行） ── -->
+  <view class="spot-act-mask" wx:if="{{spotPanel}}" bindtap="onCloseSpotPanel">
+    <view class="spot-act-panel" catchtap="onMaskStop">
+      <view class="row between">
+        <text class="modal-title">{{spotPanel.title}}</text>
+        <text class="panel-x" bindtap="onCloseSpotPanel">✕</text>
+      </view>
+      <view class="act {{item.ok ? '' : 'act-off'}}"
+            wx:for="{{spotPanel.items}}" wx:key="id" data-idx="{{index}}"
+            bindtap="onSpotPanelAct">
+        <view class="row between">
+          <text class="act-name">{{item.name}}</text>
+          <text class="act-ap">{{item.apText}}</text>
+        </view>
+        <text class="act-desc">{{item.desc}}</text>
+        <view class="act-foot row between">
+          <text class="act-tag">{{item.durText}}{{item.finishText}}</text>
+          <text class="act-rate" wx:if="{{item.rateText}}">成功率 {{item.rateText}}</text>
+          <text class="act-reason" wx:if="{{!item.ok}}">{{item.reason}}</text>
+        </view>
+        <view class="act-extra" wx:if="{{item.distText || item.moneyText || item.effText}}">
+          <text wx:if="{{item.distText}}">{{item.distText}}</text>
+          <text wx:if="{{item.moneyText}}">{{item.moneyText}}</text>
+          <text wx:if="{{item.effText}}">{{item.effText}}</text>
+        </view>
+        <text class="act-warn" wx:if="{{item.warnText}}">{{item.warnText}}</text>
+      </view>
+      <button class="btn-ghost panel-close" bindtap="onCloseSpotPanel">收起</button>
+    </view>
+  </view>
 </view>
 
 <view class="loading" wx:else>

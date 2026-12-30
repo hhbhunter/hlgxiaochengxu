@@ -8,7 +8,7 @@ Page({
     beats: [], modal: null, chain: null, toast: null, log: [],
     theme: 'day', canNextSlot: false, placesText: '', hasMultiFloor: false,
     panels: { credit: false, activity: false }, credit: null, activity: null,
-    planner: null, dialogue: null, manualInterrupt: null,
+    planner: null, dialogue: null, manualInterrupt: null, spotPanel: null,
   },
 
   onLoad() {
@@ -38,6 +38,10 @@ Page({
       wx.reLaunch({ url: '/pages/index/index' })
       return
     }
+    // 窗户活动浮层：地点 / 时钟 / 更高优先级弹层变化时自动收起，避免状态漂移
+    const keepSpotPanel = !!(this.data.spotPanel && this.data.place && vm.place
+      && this.data.place.id === vm.place.id && this.data.hud && vm.hud
+      && this.data.hud.clock === vm.hud.clock && !vm.modal && !vm.chain && !vm.dialogue)
     this.setData({
       theme: vm.theme,
       hud: vm.hud, place: vm.place, places: vm.places, roads: vm.roads,
@@ -47,6 +51,7 @@ Page({
       panels: vm.panels, credit: vm.credit, activity: vm.activity,
       planner: vm.planner || null,
       dialogue: vm.dialogue || null, manualInterrupt: vm.manualInterrupt || null,
+      spotPanel: keepSpotPanel ? this.data.spotPanel : null,
     })
     this.scheduleToast(vm.toast)
   },
@@ -87,6 +92,8 @@ Page({
   // ── 行动 ──
   onAct(e) {
     const d = e.currentTarget.dataset
+    // 窗户点位：单击先弹「窗户 · 活动内容」，点条目才执行（与 H5 day-map.html 同口径）
+    if (d.spot === 'window') { this.openWindowPanel(d, false); return }
     // 不可用行动：直接用 VM 已算好的锁定原因反馈，不进引擎（避免点了没反应）
     const it = (this.data.place.interiors || []).find(x => x.id === d.interior)
     const sp = it && it.spots.find(x => x.id === d.spot)
@@ -97,6 +104,42 @@ Page({
     }
     E.doAction(d.place, d.interior, d.spot, d.act)
   },
+  /** 打开窗户活动内容浮层：展示成本 / 描述 / 效果预览，锁定项灰显不执行 */
+  openWindowPanel(d, fromActivity) {
+    const it = (this.data.place && this.data.place.interiors || []).find(x => x.id === d.interior)
+    const sp = it && it.spots.find(x => x.id === d.spot)
+    let raw = sp ? sp.actions : []
+    if (!raw.length && fromActivity) {
+      raw = ((this.data.activity && this.data.activity.hereCards) || []).filter(x => x.spotId === d.spot)
+    }
+    const items = raw.map(a => ({
+      id: a.id || a.act, name: a.name, desc: a.desc,
+      apText: a.apText, durText: a.durText, finishText: a.finishText,
+      rateText: a.rateText, moneyText: a.moneyText, effText: a.effText,
+      distText: a.distText, warnText: a.warnText, ok: !!a.ok, reason: a.reason || '',
+    }))
+    this.setData({
+      spotPanel: {
+        spot: d.spot, title: (sp ? sp.name : '窗户') + ' · 活动内容',
+        placeId: d.place, interiorId: d.interior, spotId: d.spot,
+        fromActivity: !!fromActivity, items,
+      },
+    })
+  },
+  onSpotPanelAct(e) {
+    const p = this.data.spotPanel
+    if (!p) return
+    const item = p.items[e.currentTarget.dataset.idx]
+    if (!item) return
+    if (!item.ok) {
+      wx.showToast({ title: item.reason || '现在做不了', icon: 'none', duration: 1800 })
+      return
+    }
+    this.setData({ spotPanel: null })
+    E.doAction(p.placeId, p.interiorId, p.spotId, item.id)
+    if (p.fromActivity) E.closePanels()
+  },
+  onCloseSpotPanel() { this.setData({ spotPanel: null }) },
   onRoadAct(e) {
     const d = e.currentTarget.dataset
     const r = (this.data.roads || []).find(x => x.id === d.road)
@@ -173,6 +216,7 @@ Page({
   onToggleLocked() { E.toggleLocked() },
   onActHere(e) {
     const d = e.currentTarget.dataset
+    if (d.spot === 'window') { this.openWindowPanel(d, true); return }
     const cards = (this.data.activity && this.data.activity.hereCards) || []
     const a = cards.find(x => x.act === d.act)
     if (a && !a.ok) {
